@@ -17,11 +17,12 @@ impl Drop for Waiting {
             return;
         }
 
+        // An assignment can already be in the channel when checkout is
+        // cancelled. Close first, remove the waiter under the same lock the
+        // sender uses, and check in any server that was sent but not received.
+        self.rx.close();
         self.pool.lock().remove_waiter(self.request.id);
 
-        // Verify if the server was actually sent in by the pool,
-        // but we haven't read it yet. That should prevent issues
-        // with lost checkins due to race with tokio::timeout.
         if let Ok(Ok(server)) = self.rx.try_recv()
             && let Err(err) = self.pool.checkin(server)
         {
@@ -32,9 +33,6 @@ impl Drop for Waiting {
 
 impl Waiting {
     /// Create new waiter.
-    ///
-    /// N.B. You must call and await `Waiting::wait`, otherwise you'll leak waiters.
-    ///
     pub(super) fn new(pool: Pool, request: &Request) -> Result<Self, Error> {
         let request = *request;
         let (tx, rx) = channel();
@@ -107,6 +105,39 @@ mod tests {
     use crate::backend::pool::Pool;
     use crate::net::messages::FrontendPid;
     use tokio::time::{Duration, sleep, timeout};
+
+    #[tokio::test]
+    async fn test_cancellation_checks_in_an_assigned_server() {
+        use super::super::{Address, Config, PoolConfig};
+
+        let pool = Pool::new(&PoolConfig {
+            address: Address::new_test(),
+            config: Config {
+                max: 1,
+                min: 0,
+                ..Config::default()
+            },
+        });
+        pool.launch();
+        let holder = pool
+            .get(&Request::default())
+            .await
+            .expect("occupy the pool");
+        let request = Request::unrouted(FrontendPid::new());
+        let mut waiting = Waiting::new(pool.clone(), &request).expect("enqueue checkout");
+        let mut receive = Box::pin(waiting.wait());
+        assert!(futures::poll!(receive.as_mut()).is_pending());
+        drop(holder);
+        assert_eq!(pool.state().checked_out, 1);
+        assert_eq!(pool.state().waiting, 0);
+
+        // Drop the awaiting receive future after assignment but before its next
+        // poll, as a higher-priority FORCE_RELOAD cancellation would.
+        drop(receive);
+        drop(waiting);
+        assert_eq!(pool.state().checked_out, 0);
+        assert_eq!(pool.state().idle, 1);
+    }
 
     #[tokio::test]
     async fn test_cancellation_safety() {
