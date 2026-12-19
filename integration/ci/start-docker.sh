@@ -31,27 +31,38 @@ else
     fi
 fi
 
-while read -r mirror; do
-    [[ -n "$mirror" ]] && args+=(--registry-mirror "$mirror")
-done < <(docker info --format '{{range .RegistryConfig.Mirrors}}{{println .}}{{end}}' 2>/dev/null || true)
-
-if [[ -n "${PGDOG_REGISTRY_MIRROR:-}" ]]; then
-    args+=(--registry-mirror "${PGDOG_REGISTRY_MIRROR}")
-fi
+# Configure registry-mirrors solely in daemon.json; Docker rejects specifying
+# them in both flags and daemon.json.
+daemon_json="$(python3 - <<'PY'
+import json, os, subprocess
+mirrors = []
+extra = os.environ.get("PGDOG_REGISTRY_MIRROR", "")
+if extra and extra not in mirrors:
+    mirrors.append(extra)
+try:
+    out = subprocess.check_output(
+        ["docker", "info", "--format", "{{range .RegistryConfig.Mirrors}}{{println .}}{{end}}"],
+        stderr=subprocess.DEVNULL, text=True
+    )
+    for line in out.splitlines():
+        line = line.strip()
+        if line and line not in mirrors:
+            mirrors.append(line)
+except Exception:
+    pass
+print(json.dumps({
+    "registry-mirrors": mirrors,
+}, indent=2))
+PY
+)"
 
 if [[ "$(id -u)" -eq 0 ]]; then
     mkdir -p /etc/docker
-    cat >/etc/docker/daemon.json <<'JSON'
-{
-}
-JSON
+    printf '%s\n' "${daemon_json}" >/etc/docker/daemon.json
     nohup dockerd "${args[@]}" > /var/log/dockerd.log 2>&1 &
 else
     sudo mkdir -p /etc/docker
-    sudo tee /etc/docker/daemon.json >/dev/null <<'JSON'
-{
-}
-JSON
+    printf '%s\n' "${daemon_json}" | sudo tee /etc/docker/daemon.json >/dev/null
     sudo sh -c "nohup dockerd ${args[*]} > /var/log/dockerd.log 2>&1 &"
 fi
 
