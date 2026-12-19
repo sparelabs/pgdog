@@ -1,7 +1,7 @@
 name: tls_backend
 services:
   mtls:
-    image: postgres:17
+    image: ${PGDOG_POSTGRES_17_IMAGE:-postgres:17}
     environment:
       POSTGRES_PASSWORD: postgres
     volumes:

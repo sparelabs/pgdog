@@ -1,5 +1,6 @@
 # Pinned release: ubuntu:latest can move to a new major release without review.
-FROM ubuntu:26.04
+ARG BASE_IMAGE=ubuntu:26.04
+FROM ${BASE_IMAGE}
 ARG PSQL_VERSION=18
 ENV PSQL_VERSION=${PSQL_VERSION}
 

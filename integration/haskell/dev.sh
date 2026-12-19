@@ -10,20 +10,26 @@ has_required_version() {
         grep -Fqx 'persistent-postgresql 2.14.3.0'
 }
 
-for attempt in 1 2 3; do
-    if has_required_version; then
-        break
-    fi
+if [[ "${PGDOG_OFFLINE:-0}" != "1" ]]; then
+    for attempt in 1 2 3; do
+        if has_required_version; then
+            break
+        fi
 
-    echo "Hackage index is stale; refreshing (attempt ${attempt}/3)" >&2
-    cabal update || true
-    sleep $((attempt * 5))
-done
+        echo "Hackage index is stale; refreshing (attempt ${attempt}/3)" >&2
+        cabal update || true
+        sleep $((attempt * 5))
+    done
+fi
 
 if ! has_required_version; then
-    echo "Hackage index does not contain persistent-postgresql 2.14.3.0 after 3 refresh attempts" >&2
+    echo "Hackage index does not contain persistent-postgresql 2.14.3.0" >&2
     exit 1
 fi
 
-cabal test --test-show-details=direct
+if [[ "${PGDOG_OFFLINE:-0}" == "1" ]]; then
+    cabal test --offline --test-show-details=direct
+else
+    cabal test --test-show-details=direct
+fi
 popd

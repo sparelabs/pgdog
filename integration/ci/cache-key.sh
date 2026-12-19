@@ -39,6 +39,8 @@ dirs=(
 )
 
 {
+    printf 'RUSTFLAGS=%s\n' "${RUSTFLAGS:-}"
+    printf 'PGDOG_CI_IMAGE_DIGEST=%s\n' "${PGDOG_CI_IMAGE_DIGEST:-}"
     for f in "${files[@]}"; do
         cksum "$f"
     done

@@ -1,5 +1,6 @@
 # Keep the same release as Dockerfile.base-runtime so glibc matches at runtime.
-FROM ubuntu:26.04
+ARG BASE_IMAGE=ubuntu:26.04
+FROM ${BASE_IMAGE}
 
 # One RUN step, so the apt lists are removed in the same layer.
 RUN apt update && \
@@ -27,5 +28,11 @@ RUN apt update && \
     # Remove the apt lists to make the image smaller.
     rm -rf /var/lib/apt/lists/*
 
-# Install Rust.
-RUN curl https://sh.rustup.rs -sSf | sh -s -- -y
+# Install Rust matching the repository toolchain.
+COPY rust-toolchain.toml /tmp/rust-toolchain.toml
+RUN curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal --default-toolchain none && \
+    cd /tmp && \
+    . "$HOME/.cargo/env" && \
+    rustup toolchain install && \
+    rustup default "$(rustup show active-toolchain | cut -d' ' -f1)" && \
+    rm /tmp/rust-toolchain.toml

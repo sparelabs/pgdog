@@ -3,6 +3,7 @@ ARG RUNTIME_BASE=ghcr.io/pgdogdev/pgdog-base-runtime:latest
 
 FROM ${BUILDER_BASE} AS builder
 ARG FEATURES=""
+ARG GIT_HASH=""
 
 COPY . /build
 COPY .git /build/.git
@@ -10,6 +11,11 @@ WORKDIR /build
 
 RUN rm /bin/sh && ln -s /bin/bash /bin/sh
 RUN source ~/.cargo/env && \
+    if [ -n "${GIT_HASH}" ]; then \
+        export GIT_HASH; \
+    else \
+        unset GIT_HASH; \
+    fi && \
     cargo_features=(); \
     if [ -n "${FEATURES}" ]; then \
         cargo_features=(--no-default-features --features "${FEATURES}"); \

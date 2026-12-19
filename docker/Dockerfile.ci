@@ -2,7 +2,8 @@
 # we can re-use across all of our jobs, saving us roughly 60 secs end-to-end (and 10-15 mins of runner mins in aggregate)
 
 # Keep the same Ubuntu release as the base images. Bump the pgdog-ci tag in the workflows when this changes.
-FROM ubuntu:26.04
+ARG BASE_IMAGE=ubuntu:26.04
+FROM ${BASE_IMAGE}
 
 ARG GO_VERSION=1.26.8
 ARG NODE_VERSION=24.21.0
@@ -11,6 +12,9 @@ ARG ELIXIR_VERSION=1.20.3
 ARG GHC_VERSION=9.12.4
 ARG CABAL_VERSION=3.18.1.0
 ARG TOXIPROXY_VERSION=2.12.0
+ARG SCCACHE_VERSION=0.21.0
+ARG TOMBI_VERSION=1.12.0
+ARG JDBC_VERSION=42.7.5
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8
@@ -119,4 +123,84 @@ cd /tmp/ci/haskell
 cabal update
 cabal build --only-dependencies --enable-tests
 rm -rf dist-newstyle
+EOF
+
+# Bake tools and offline integration dependencies for zero-cloud PR checks.
+ENV PIP_FIND_LINKS=/opt/pgdog-ci/wheels
+ENV GEM_HOME=/root/.gem
+ENV PATH=/root/.gem/bin:$PATH
+
+RUN <<EOF
+mkdir -p /opt/pgdog-ci/wheels /tmp/ci/tools
+curl -fsSL -o "/opt/pgdog-ci/postgresql-${JDBC_VERSION}.jar" \
+    "https://jdbc.postgresql.org/download/postgresql-${JDBC_VERSION}.jar"
+curl -fsSL "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+    | tar xzf - -C /tmp/ci/tools --strip-components=1
+install -m 0755 /tmp/ci/tools/sccache /usr/local/bin/sccache
+curl -fsSL "https://github.com/tombi-toml/tombi/releases/download/v${TOMBI_VERSION}/tombi-cli-${TOMBI_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+    | tar xzf - -C /tmp/ci/tools
+install -m 0755 /tmp/ci/tools/tombi /usr/local/bin/tombi
+rm -rf /tmp/ci/tools
+EOF
+
+COPY integration/python/requirements.txt /tmp/ci/reqs/python.txt
+COPY integration/sql/requirements.txt /tmp/ci/reqs/sql.txt
+COPY integration/two_pc/requirements.txt /tmp/ci/reqs/two_pc.txt
+COPY integration/load_balancer/requirements.txt /tmp/ci/reqs/load_balancer.txt
+COPY integration/prefer_primary/requirements.txt /tmp/ci/reqs/prefer_primary.txt
+COPY integration/copy_data/loader/requirements.txt /tmp/ci/reqs/copy_data_loader.txt
+COPY integration/complex/rds_iam/requirements.txt /tmp/ci/reqs/rds_iam.txt
+RUN <<EOF
+python3 -m venv /tmp/ci/venv
+/tmp/ci/venv/bin/pip install --upgrade pip wheel setuptools
+for req in /tmp/ci/reqs/*.txt; do
+    /tmp/ci/venv/bin/pip wheel --wheel-dir /opt/pgdog-ci/wheels -r "$req"
+done
+rm -rf /tmp/ci/venv /tmp/ci/reqs
+EOF
+
+COPY integration/ruby/Gemfile integration/ruby/Gemfile.lock /tmp/ci/gems/ruby/
+COPY integration/toxi/Gemfile integration/toxi/Gemfile.lock /tmp/ci/gems/toxi/
+COPY integration/mirror/ruby/Gemfile integration/mirror/ruby/Gemfile.lock /tmp/ci/gems/mirror/
+COPY integration/plugins/Gemfile integration/plugins/Gemfile.lock /tmp/ci/gems/plugins/
+RUN <<EOF
+mkdir -p "${GEM_HOME}"
+for dir in /tmp/ci/gems/ruby /tmp/ci/gems/toxi /tmp/ci/gems/mirror /tmp/ci/gems/plugins; do
+    (cd "$dir" && bundle install --jobs 4)
+done
+rm -rf /tmp/ci/gems
+EOF
+
+# Warm Go, npm, and Elixir dependency caches without storing source trees.
+COPY integration/go/go_pgx/go.mod integration/go/go_pgx/go.sum /tmp/ci/go/go_pgx/
+COPY integration/go/go_pq/go.mod integration/go/go_pq/go.sum /tmp/ci/go/go_pq/
+COPY integration/go/go_gorm/go.mod integration/go/go_gorm/go.sum /tmp/ci/go/go_gorm/
+COPY integration/load_balancer/pgx/go.mod integration/load_balancer/pgx/go.sum /tmp/ci/go/lb_pgx/
+RUN <<EOF
+for dir in /tmp/ci/go/*; do
+    (cd "$dir" && go mod download)
+done
+rm -rf /tmp/ci/go
+EOF
+
+COPY integration/js/pg_tests/package.json integration/js/pg_tests/package-lock.json /tmp/ci/npm/pg_tests/
+COPY integration/js/pg_tests/prisma /tmp/ci/npm/pg_tests/prisma
+COPY integration/dry_run/package.json integration/dry_run/package-lock.json /tmp/ci/npm/dry_run/
+RUN <<EOF
+mkdir -p /opt/pgdog-ci/npm
+for dir in pg_tests dry_run; do
+    (cd "/tmp/ci/npm/${dir}" && npm ci --prefer-offline)
+done
+(cd /tmp/ci/npm/pg_tests && DATABASE_URL="postgresql://pgdog:pgdog@127.0.0.1:6432/pgdog" npx prisma generate)
+mv /tmp/ci/npm/pg_tests/node_modules /opt/pgdog-ci/npm/pg_tests-node_modules
+mv /tmp/ci/npm/dry_run/node_modules /opt/pgdog-ci/npm/dry_run-node_modules
+rm -rf /tmp/ci/npm
+EOF
+
+COPY integration/elixir/mix.exs integration/elixir/mix.lock /tmp/ci/elixir/
+RUN <<EOF
+(cd /tmp/ci/elixir && MIX_ENV=test mix deps.get && MIX_ENV=test mix deps.compile)
+mv /tmp/ci/elixir/deps /opt/pgdog-ci/elixir-deps
+mv /tmp/ci/elixir/_build /opt/pgdog-ci/elixir-build
+rm -rf /tmp/ci/elixir
 EOF

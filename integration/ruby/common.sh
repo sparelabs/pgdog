@@ -23,7 +23,7 @@ function dev_suite() {
     mkdir -p ${GEM_HOME}
 
     pushd "${target_dir}"
-    bundle install
+    bundle check >/dev/null 2>&1 || bundle install
     bundle exec rspec *_spec.rb
     popd
 }

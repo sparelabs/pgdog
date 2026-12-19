@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17
+    image: ${PGDOG_POSTGRES_17_IMAGE:-postgres:17}
     environment:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: pgdog
@@ -12,7 +12,7 @@ services:
       retries: 10
 
   vault:
-    image: hashicorp/vault:1.17
+    image: ${PGDOG_VAULT_IMAGE:-hashicorp/vault:1.17}
     command: server -dev -dev-root-token-id=root
     environment:
       VAULT_DEV_ROOT_TOKEN_ID: root

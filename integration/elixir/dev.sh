@@ -19,9 +19,17 @@ pushd ${SCRIPT_DIR}
 
 export MIX_ENV=test
 
-mix local.hex --force --if-missing
-mix local.rebar --force --if-missing
-mix deps.get
+if [[ -d /opt/pgdog-ci/elixir-deps && ! -e deps ]]; then
+    ln -s /opt/pgdog-ci/elixir-deps deps
+fi
+if [[ -d /opt/pgdog-ci/elixir-build && ! -e _build ]]; then
+    cp -a /opt/pgdog-ci/elixir-build _build
+fi
+if [[ "${PGDOG_OFFLINE:-0}" != "1" ]]; then
+    mix local.hex --force --if-missing
+    mix local.rebar --force --if-missing
+    mix deps.get
+fi
 mix test
 
 popd

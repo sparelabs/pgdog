@@ -6,7 +6,11 @@ source ${SCRIPT_DIR}/../common.sh
 pushd ${SCRIPT_DIR}
 
 if [[ ! -f postgres.jar ]]; then
-    curl -L https://jdbc.postgresql.org/download/postgresql-42.7.5.jar > postgres.jar
+    if [[ -f /opt/pgdog-ci/postgresql-42.7.5.jar ]]; then
+        cp /opt/pgdog-ci/postgresql-42.7.5.jar postgres.jar
+    else
+        curl -L https://jdbc.postgresql.org/download/postgresql-42.7.5.jar > postgres.jar
+    fi
 fi
 
 export CLASSPATH="$PWD/out:$PWD/postgres.jar"
