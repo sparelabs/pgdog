@@ -138,7 +138,7 @@ curl -fsSL "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERS
     | tar xzf - -C /tmp/ci/tools --strip-components=1
 install -m 0755 /tmp/ci/tools/sccache /usr/local/bin/sccache
 curl -fsSL "https://github.com/tombi-toml/tombi/releases/download/v${TOMBI_VERSION}/tombi-cli-${TOMBI_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
-    | tar xzf - -C /tmp/ci/tools
+    | tar xzf - -C /tmp/ci/tools --strip-components=1
 install -m 0755 /tmp/ci/tools/tombi /usr/local/bin/tombi
 rm -rf /tmp/ci/tools
 EOF
