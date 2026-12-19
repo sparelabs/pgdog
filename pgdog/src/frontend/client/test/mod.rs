@@ -484,6 +484,43 @@ async fn test_maintenance_mode_forwards_replication_feedback() {
     assert!(confirmed >= target);
 }
 
+/// Negative control for PR #3: while `MAINTENANCE ON`, a replication client
+/// with no open CopyBoth stream must still have new commands held until
+/// maintenance stops.
+#[tokio::test]
+async fn test_maintenance_mode_holds_new_replication_command_outside_stream() {
+    let (mut conn, mut client, _) = new_client!(false);
+    let mut replication = (*config()).clone();
+    replication.users.users[0].replication_mode = true;
+    replication.users.users[0].pooler_mode = Some(PoolerMode::Session);
+    replication.config.general.query_parser = QueryParserLevel::Off;
+    set(replication).expect("configure a replication login");
+    reload_from_existing().expect("install the replication pool");
+
+    maintenance_mode::start(None);
+    let frontend = tokio::spawn(async move { client.spawn_internal().await });
+
+    conn.write_all(&Query::new("IDENTIFY_SYSTEM").to_bytes())
+        .await
+        .expect("send IDENTIFY_SYSTEM");
+
+    let held = timeout(Duration::from_millis(300), read_until(&mut conn, 'Z')).await;
+    assert!(
+        held.is_err(),
+        "new command outside an open replication stream must stay held under MAINTENANCE ON"
+    );
+
+    maintenance_mode::stop(None);
+    let response = timeout(Duration::from_secs(5), read_until(&mut conn, 'Z'))
+        .await
+        .expect("command completes after maintenance stops")
+        .expect("IDENTIFY_SYSTEM succeeds");
+    assert!(!response.is_empty());
+
+    drop(conn);
+    let _ = timeout(Duration::from_secs(5), frontend).await;
+}
+
 #[tokio::test]
 async fn test_client_idle_timeout() {
     let (mut conn, mut client, _inner) = new_client!(false);
