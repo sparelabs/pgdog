@@ -1,0 +1,8 @@
+anchors:
+- anchor_kind: delayed_actuals_anchor
+  anchor_id: 01a2a200-0000-7202-bd3a-00d06208100a
+  connector_id: pgdog-replication-maintenance-tests
+  join_key_schema: .prove-it/models/pgdog-replication-maintenance-model/calibration/join_keys.yaml
+  min_samples: 1
+  drift_threshold: 0.0
+  max_latency_days: 30

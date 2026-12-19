@@ -1,0 +1,54 @@
+id: 01a2a200-0000-7101-9e9d-00d061040805
+slug: pgdog-pool-waiter-checkin-model
+description: 'Opaque F1 model of PgDog pool waiter checkout, cancellation/drop check-in conservation, FORCE_RELOAD generation fencing, unbound maintenance session rebinding, and split extended-protocol request preservation (PR #2 invariants; PR #1 excluded, zero real GCP).'
+tags:
+- f1
+- pgdog
+- pooler
+- force-reload
+- prove-10
+assumptions:
+- id: ppw-a1
+  statement: Every backend server assigned to a waiter that is cancelled or dropped (after queued or immediate hand-off) is checked back in with zero leaked connections.
+  falsification_criterion: Pool conservation fails (`created != active + idle + closed`) or any cancelled/dropped waiter leaks its server slot.
+  anchor_ids:
+  - 01a2a200-0000-7201-bb9d-00d062070d05
+  requirement_ids:
+  - pgdog-cancellation-checks-in-assigned-server
+  - pgdog-dropped-waiter-checks-in-server
+  - pgdog-no-connection-leak-and-clean-tls
+- id: ppw-a2
+  statement: Buffered split extended-protocol requests on unbound sessions survive FORCE_RELOAD rebinding without truncation or loss.
+  falsification_criterion: Partial extended-protocol payload bytes differ or clear across FORCE_RELOAD rebinding.
+  anchor_ids:
+  - 01a2a200-0000-7201-bb9d-00d062070d05
+  requirement_ids:
+  - pgdog-force-reload-preserves-split-extended-request
+  - pgdog-force-reload-preserves-unbound-maintenance-wait
+- id: ppw-a3
+  statement: FORCE_RELOAD interrupts retired pool generations cleanly (`57P01`) so stale generations never serve writes alongside replacement pools.
+  falsification_criterion: A write executes against a retired pool generation or an in-transaction first checkout is not interrupted on FORCE_RELOAD.
+  anchor_ids:
+  - 01a2a200-0000-7201-bb9d-00d062070d05
+  requirement_ids:
+  - pgdog-force-reload-interrupts-first-checkout
+  - pgdog-zero-split-brain-and-safe-drain
+entrypoint:
+- python3
+- runtime/eval.py
+visible_oracle_entrypoint: null
+visible_cases_dir: cases/visible
+seam_paths:
+- seam
+fidelity_tier: f1_isolated_solver_or_dst
+escalation_tier: f2_container_or_single_vm_chaos
+requires_nested_virt: false
+power_cut_enabled: false
+interface:
+  protocol: stdio-json
+  max_payload_bytes: 1048576
+exogenous_indices: []
+drift_rule: null
+allowlisted_metrics:
+- leaked_connections
+allowlisted_failure_codes: []

@@ -1,0 +1,19 @@
+{
+  "case_id": "adversarial-new-cmd-bypass-and-idle-walsender",
+  "inputs": {
+    "configured_min_pool_size": 2,
+    "bug_keep_min_pool_size": true,
+    "maintenance_on": true,
+    "streaming_copy_both": false,
+    "abandoned_wal_stream": true,
+    "bug_run_recovery_on_abandoned_wal": true,
+    "commands": [
+      {
+        "type": "new_replication_command",
+        "bug_bypass_maintenance": true
+      }
+    ],
+    "simulate_walsender_epipe": true,
+    "bug_return_broken_pipe": true
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "case_id": "nominal-cancel-and-rebind",
+  "inputs": {
+    "initial_idle": 2,
+    "events": [
+      {
+        "kind": "maintenance_on"
+      },
+      {
+        "kind": "buffer_partial_extended",
+        "payload": "Parse:q1+Bind:q1"
+      },
+      {
+        "kind": "checkout_and_cancel"
+      },
+      {
+        "kind": "force_reload"
+      },
+      {
+        "kind": "serve_write",
+        "pool_gen": 2
+      },
+      {
+        "kind": "maintenance_off"
+      }
+    ]
+  }
+}

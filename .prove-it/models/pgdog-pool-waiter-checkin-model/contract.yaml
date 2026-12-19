@@ -1,0 +1,4 @@
+contract:
+  contract_kind: binary_invariant
+  required_zero_violations: true
+  stress_equivalence_alpha: 0.01

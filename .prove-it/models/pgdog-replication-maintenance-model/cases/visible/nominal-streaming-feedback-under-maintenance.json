@@ -1,0 +1,16 @@
+{
+  "case_id": "nominal-streaming-feedback-under-maintenance",
+  "inputs": {
+    "configured_min_pool_size": 3,
+    "maintenance_on": true,
+    "streaming_copy_both": true,
+    "abandoned_wal_stream": true,
+    "commands": [
+      {
+        "type": "copy_data_feedback",
+        "bytes": 34
+      }
+    ],
+    "simulate_walsender_epipe": false
+  }
+}

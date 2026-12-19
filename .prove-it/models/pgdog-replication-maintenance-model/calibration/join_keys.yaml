@@ -1,0 +1,4 @@
+join_keys:
+- commit_sha
+- model_revision_seq
+- regime_id

@@ -1,0 +1,22 @@
+positive_controls:
+- id: idle-walsender-retained
+  description: Honoring configured min_pool_size > 0 in replication mode must trigger idle_walsender_retained.
+  expected_direction: fail
+  max_tolerance: null
+- id: recovery-run-on-abandoned-wal
+  description: Running protocol recovery on an abandoned WAL stream must trigger recovery_run_on_abandoned_wal.
+  expected_direction: fail
+  max_tolerance: null
+- id: new-cmd-forwarded-under-maintenance
+  description: Forwarding a new replication command outside CopyBoth under MAINTENANCE ON must trigger new_cmd_bypassed_maintenance.
+  expected_direction: fail
+  max_tolerance: null
+- id: epipe-masks-fatal-57p01
+  description: Returning 58000 Broken pipe instead of buffered FATAL 57P01 must trigger walsender_fatal_masked_by_epipe.
+  expected_direction: fail
+  max_tolerance: null
+negative_invariances:
+- id: feedback-lsn-chunk-split-invariance
+  description: Delivering standby feedback as one 34-byte frame or split 16+18 byte frames preserves clean forwarding verdict.
+  expected_direction: invariant
+  max_tolerance: 0.0

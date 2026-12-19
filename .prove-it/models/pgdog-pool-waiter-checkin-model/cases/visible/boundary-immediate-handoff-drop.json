@@ -1,0 +1,17 @@
+{
+  "case_id": "boundary-immediate-handoff-drop",
+  "inputs": {
+    "initial_idle": 0,
+    "events": [
+      {
+        "kind": "handoff_waiter_dropped"
+      },
+      {
+        "kind": "checkout_and_cancel"
+      },
+      {
+        "kind": "close_idle"
+      }
+    ]
+  }
+}

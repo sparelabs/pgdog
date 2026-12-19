@@ -1,0 +1,15 @@
+{
+  "protocol": "stdio-json",
+  "mode_env": "PROVE_IT_CASE_FILE",
+  "output_env": "PROVE_IT_OUTPUT_DIR",
+  "inputs": [
+    "case_id",
+    "inputs"
+  ],
+  "outputs": [
+    "model_checks",
+    "trials",
+    "findings",
+    "evaluated_assumptions"
+  ]
+}

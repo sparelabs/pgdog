@@ -1,0 +1,18 @@
+positive_controls:
+- id: leaked-server-on-cancel
+  description: Dropping a cancelled checkout's assigned server without check-in must fail conservation.
+  expected_direction: fail
+  max_tolerance: null
+- id: dropped-waiter-loses-server
+  description: Failing to check in a server after waiter drop must trigger backend_connection_leak.
+  expected_direction: fail
+  max_tolerance: null
+- id: split-extended-request-truncated
+  description: Clearing a buffered partial extended request during FORCE_RELOAD must fail.
+  expected_direction: fail
+  max_tolerance: null
+negative_invariances:
+- id: waiter-id-relabel-invariance
+  description: Relabeling waiter identifiers produces identical state key and verdict.
+  expected_direction: invariant
+  max_tolerance: 0.0

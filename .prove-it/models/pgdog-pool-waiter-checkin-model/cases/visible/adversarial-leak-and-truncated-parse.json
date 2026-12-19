@@ -1,0 +1,24 @@
+{
+  "case_id": "adversarial-leak-and-truncated-parse",
+  "inputs": {
+    "initial_idle": 1,
+    "events": [
+      {
+        "kind": "buffer_partial_extended",
+        "payload": "Parse:q2"
+      },
+      {
+        "kind": "checkout_and_cancel",
+        "leak_on_cancel": true
+      },
+      {
+        "kind": "force_reload",
+        "truncate_partial": true
+      },
+      {
+        "kind": "serve_write",
+        "pool_gen": 1
+      }
+    ]
+  }
+}

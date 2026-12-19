@@ -1,0 +1,21 @@
+assets:
+- asset_id: cases-visible-adversarial-leak-and-truncated-parse-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-pool-waiter-checkin-model/cases/visible/adversarial-leak-and-truncated-parse.json
+  sha256: sha256:e66a26ea1871084864fbb5f5c2ab3788e0747b4f35d53d223b0e397f9c8f03ca
+  byte_size: 448
+- asset_id: cases-visible-boundary-immediate-handoff-drop-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-pool-waiter-checkin-model/cases/visible/boundary-immediate-handoff-drop.json
+  sha256: sha256:48b4962d1027e7f8e3d9f8b23fb1ac0e424c13d0f91fc7b34fe6a5876e48e989
+  byte_size: 273
+- asset_id: cases-visible-nominal-cancel-and-rebind-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-pool-waiter-checkin-model/cases/visible/nominal-cancel-and-rebind.json
+  sha256: sha256:71c5b3ee64bb9c11d0ee3cfced4bdc5d6573f78448c154dc700e37419854e7e4
+  byte_size: 480
+- asset_id: runtime-eval-py
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-pool-waiter-checkin-model/runtime/eval.py
+  sha256: sha256:15182fac85fcef00beb21ee0bac033b2f78a73c803b8845f8529ce6002390894
+  byte_size: 9832
+- asset_id: seam-interface-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-pool-waiter-checkin-model/seam/interface.json
+  sha256: sha256:8a166e121e4173339bb8f4cd9aca88c8295c6d25d62ba09d6b9ccfba60a5d31b
+  byte_size: 285

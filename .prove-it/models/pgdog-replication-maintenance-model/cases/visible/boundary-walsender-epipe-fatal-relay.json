@@ -1,0 +1,15 @@
+{
+  "case_id": "boundary-walsender-epipe-fatal-relay",
+  "inputs": {
+    "configured_min_pool_size": 1,
+    "maintenance_on": true,
+    "streaming_copy_both": false,
+    "abandoned_wal_stream": true,
+    "commands": [
+      {
+        "type": "new_replication_command"
+      }
+    ],
+    "simulate_walsender_epipe": true
+  }
+}

@@ -1,0 +1,54 @@
+id: 01a2a200-0000-7102-a03a-00d061050b0a
+slug: pgdog-replication-maintenance-model
+description: 'Opaque F1 model of PgDog replication pool sizing (min() == 0, zero idle walsenders), abandoned WAL check-in without recovery, MAINTENANCE ON CopyData feedback forwarding vs holding new commands outside open streams, and EPIPE FATAL 57P01 relay (PR #2 & PR #3 invariants; PR #1 excluded, zero real GCP).'
+tags:
+- f1
+- pgdog
+- replication
+- maintenance-mode
+- prove-10
+assumptions:
+- id: prm-a1
+  statement: Replication pools enforce effective min() == 0 with zero idle walsenders and skip protocol recovery on abandoned WAL stream check-in.
+  falsification_criterion: Any replication pool opens or retains an idle walsender, or runs recovery on an abandoned WAL connection.
+  anchor_ids:
+  - 01a2a200-0000-7202-bd3a-00d06208100a
+  requirement_ids:
+  - pgdog-abandoned-wal-stream-skips-recovery
+  - pgdog-replication-pool-no-idle-walsender
+  - pgdog-replication-mode-no-minimum
+- id: prm-a2
+  statement: Under MAINTENANCE ON, CopyData feedback on an open CopyBoth stream forwards immediately while new replication commands outside an open stream stay held.
+  falsification_criterion: Standby feedback stalls under MAINTENANCE ON, or a new replication command outside an open stream bypasses the hold.
+  anchor_ids:
+  - 01a2a200-0000-7202-bd3a-00d06208100a
+  requirement_ids:
+  - pgdog-maintenance-forwards-replication-feedback
+  - pgdog-maintenance-holds-new-command-outside-stream
+- id: prm-a3
+  statement: A terminated walsender's buffered FATAL 57P01 survives a racing EPIPE write failure instead of returning 58000 Broken pipe.
+  falsification_criterion: Simulated walsender EPIPE after FATAL 57P01 surfaces any error code other than 57P01.
+  anchor_ids:
+  - 01a2a200-0000-7202-bd3a-00d06208100a
+  requirement_ids:
+  - pgdog-terminated-walsender-fatal-survives-write
+  - pgdog-zero-split-brain-and-safe-drain
+entrypoint:
+- python3
+- runtime/eval.py
+visible_oracle_entrypoint: null
+visible_cases_dir: cases/visible
+seam_paths:
+- seam
+fidelity_tier: f1_isolated_solver_or_dst
+escalation_tier: f2_container_or_single_vm_chaos
+requires_nested_virt: false
+power_cut_enabled: false
+interface:
+  protocol: stdio-json
+  max_payload_bytes: 1048576
+exogenous_indices: []
+drift_rule: null
+allowlisted_metrics:
+- idle_walsenders
+allowlisted_failure_codes: []
