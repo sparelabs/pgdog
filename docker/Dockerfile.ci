@@ -3,7 +3,7 @@
 
 # Keep the same Ubuntu release as the base images. Bump the pgdog-ci tag in the workflows when this changes.
 ARG BASE_IMAGE=ubuntu:26.04
-FROM ${BASE_IMAGE}
+FROM ${BASE_IMAGE} AS toolchain
 
 ARG GO_VERSION=1.26.8
 ARG NODE_VERSION=24.21.0
@@ -126,7 +126,12 @@ rm -rf dist-newstyle
 EOF
 
 # Bake tools and offline integration dependencies for zero-cloud PR checks.
+FROM toolchain AS ci
+ARG JDBC_VERSION=42.7.5
+ARG SCCACHE_VERSION=0.21.0
+ARG TOMBI_VERSION=1.12.0
 ENV PIP_FIND_LINKS=/opt/pgdog-ci/wheels
+ENV PIP_PREFER_BINARY=1
 ENV GEM_HOME=/root/.gem
 ENV PATH=/root/.gem/bin:$PATH
 
@@ -154,7 +159,8 @@ RUN <<EOF
 python3 -m venv /tmp/ci/venv
 /tmp/ci/venv/bin/pip install --upgrade pip wheel setuptools
 for req in /tmp/ci/reqs/*.txt; do
-    /tmp/ci/venv/bin/pip wheel --wheel-dir /opt/pgdog-ci/wheels -r "$req"
+    echo "=== Building wheels for ${req} ==="
+    /tmp/ci/venv/bin/pip wheel --prefer-binary --wheel-dir /opt/pgdog-ci/wheels -r "$req"
 done
 rm -rf /tmp/ci/venv /tmp/ci/reqs
 EOF
