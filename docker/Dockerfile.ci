@@ -132,12 +132,12 @@ ENV PATH=/root/.gem/bin:$PATH
 
 RUN <<EOF
 mkdir -p /opt/pgdog-ci/wheels /tmp/ci/tools
-curl -fsSL -o "/opt/pgdog-ci/postgresql-${JDBC_VERSION}.jar" \
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 -o "/opt/pgdog-ci/postgresql-${JDBC_VERSION}.jar" \
     "https://jdbc.postgresql.org/download/postgresql-${JDBC_VERSION}.jar"
-curl -fsSL "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 "https://github.com/mozilla/sccache/releases/download/v${SCCACHE_VERSION}/sccache-v${SCCACHE_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
     | tar xzf - -C /tmp/ci/tools --strip-components=1
 install -m 0755 /tmp/ci/tools/sccache /usr/local/bin/sccache
-curl -fsSL "https://github.com/tombi-toml/tombi/releases/download/v${TOMBI_VERSION}/tombi-cli-${TOMBI_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 "https://github.com/tombi-toml/tombi/releases/download/v${TOMBI_VERSION}/tombi-cli-${TOMBI_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
     | tar xzf - -C /tmp/ci/tools --strip-components=1
 install -m 0755 /tmp/ci/tools/tombi /usr/local/bin/tombi
 rm -rf /tmp/ci/tools

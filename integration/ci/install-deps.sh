@@ -52,7 +52,7 @@ fi
 CMAKE_DIR="$HOME/.local/cmake/cmake-${CMAKE_VERSION}-linux-${ARCH}"
 if [[ ! -x "$CMAKE_DIR/bin/cmake" ]]; then
     mkdir -p "$HOME/.local/cmake"
-    curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-${ARCH}.tar.gz" \
+    curl -fsSL --retry 5 --retry-all-errors --connect-timeout 30 "https://github.com/Kitware/CMake/releases/download/v${CMAKE_VERSION}/cmake-${CMAKE_VERSION}-linux-${ARCH}.tar.gz" \
         | tar xzf - -C "$HOME/.local/cmake"
 fi
 if ! cmake --version 2>/dev/null | head -1 | grep -q "$CMAKE_VERSION"; then
@@ -64,11 +64,11 @@ CARGO_BIN="${CARGO_HOME:-$HOME/.cargo}/bin"
 mkdir -p "$CARGO_BIN"
 
 if ! command -v cargo-nextest >/dev/null; then
-    curl -LsSf "https://get.nexte.st/${NEXTEST_VERSION}/${NEXTEST_PLATFORM}" | tar zxf - -C "$CARGO_BIN"
+    curl -LsSf --retry 5 --retry-all-errors --connect-timeout 30 "https://get.nexte.st/${NEXTEST_VERSION}/${NEXTEST_PLATFORM}" | tar zxf - -C "$CARGO_BIN"
 fi
 
 if ! command -v cargo-llvm-cov >/dev/null; then
-    curl -LsSf "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v${LLVM_COV_VERSION}/cargo-llvm-cov-${ARCH}-unknown-linux-gnu.tar.gz" \
+    curl -LsSf --retry 5 --retry-all-errors --connect-timeout 30 "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v${LLVM_COV_VERSION}/cargo-llvm-cov-${ARCH}-unknown-linux-gnu.tar.gz" \
         | tar zxf - -C "$CARGO_BIN"
 fi
 
