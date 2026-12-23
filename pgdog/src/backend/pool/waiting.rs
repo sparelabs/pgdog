@@ -118,11 +118,19 @@ mod tests {
                 ..Config::default()
             },
         });
-        pool.launch();
-        let holder = pool
-            .get(&Request::default())
-            .await
-            .expect("occupy the pool");
+        // Occupy the single pool slot with an in-process Server instead of
+        // opening a live TCP connection to 127.0.0.1:5432, matching the
+        // sibling hand-off cancellation tests below.
+        let holder = {
+            let mut inner = pool.lock();
+            inner.online = true;
+            inner.put(Box::new(Server::default()), Instant::now());
+            let server = inner
+                .take(&Request::default())
+                .expect("take mock server")
+                .expect("mock server available");
+            Guard::new(pool.clone(), server, Instant::now())
+        };
         let request = Request::unrouted(FrontendPid::new());
         let mut waiting = Waiting::new(pool.clone(), &request).expect("enqueue checkout");
         let mut receive = Box::pin(waiting.wait());
@@ -135,8 +143,10 @@ mod tests {
         // poll, as a higher-priority FORCE_RELOAD cancellation would.
         drop(receive);
         drop(waiting);
-        assert_eq!(pool.state().checked_out, 0);
-        assert_eq!(pool.state().idle, 1);
+        let state = pool.state();
+        assert_eq!(state.checked_out, 0);
+        assert_eq!(state.idle, 1);
+        assert_eq!(pool.lock().total(), state.checked_out + state.idle);
     }
 
     #[tokio::test]
