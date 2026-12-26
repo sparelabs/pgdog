@@ -1,8 +1,4 @@
-# cloudnative-pg/pgdog/.prove-it/config.yaml
-# Schema-complete per prove-it/crates/prove-it-core/src/schema.rs (Config).
-# Rebased main: e51f3d6caa34a75537b860e289af6cd63d48af8e (backup tag: pre-upstream-rebase-6184e3d7).
-# Image: registry.example.invalid/cnpg/pgdog:rebase-20261219-271a7dab8714@sha256:4a209ff53da542821a11dd80ebfa6239450edfa0c6de0e67a85d6db159f875f7
-# Zero GitHub/Blacksmith/GCP runner calls; PR #1 excluded.
+# Settings for prove-it, which tests this repository's requirements and merges the changes that it has proven.
 version: 1
 profile: software_delivery
 branches:
@@ -24,6 +20,8 @@ security:
   - clippy.toml
   - AGENTS.md
   - CLAUDE.md
+  - .prove-it/models/**
+  - .prove-it/lenses-holdout/**
   audit_elevated_paths:
   - Cargo.toml
   - '**/Cargo.toml'
@@ -31,8 +29,8 @@ security:
   - Dockerfile
   - docker/**
 sandbox:
-  # Pinned Zot digest for cnpg/pgdog-ci:v7.
-  image: registry.example.invalid/cnpg/pgdog-ci@sha256:e87d21c6ffb6429103af60d5431055d190727db53a50552696a42d025b13fae8
+  # Not used: checks run in VMs whose image the operator chooses.
+  image: registry.example.invalid/unused@sha256:0000000000000000000000000000000000000000000000000000000000000000
   nested_virt: false
   vcpus: 4
   memory_mb: 8192
@@ -137,63 +135,58 @@ forge:
   profile: default-forgejo
   owner: cloudnative-pg
   repo: pgdog
-  bot_login: cnpg
+  bot_login: pgdog-bot
 runners:
-  # Fast trials & World Model calibration run in cnpg/prove-it-vm-runtime (Copy mode, Go+Python+Rust rootfs).
   fast:
     kind: cloud-hypervisor
     namespace: null
     allowed_pipeline_bundles: []
   expensive:
     kind: argo-workflows
-    namespace: cnpg
-    # Verified Argo adapter template digest:
-    # - cnpg-prove-it-verify-v1: sha256:af67799209d9c5e3900f039372b83f3f3241401026a46fc50a15dfb531c8b26b
-    allowed_pipeline_bundles:
-    - pgdog-pr-check
-    - cnpg-prove-it-verify-v1
+    namespace: prove-it
+    allowed_pipeline_bundles: []
   live: null
 signals: null
 agents:
   registry:
     qwen4-author-acp:
       backend: acp
-      provider: basalt-author
-      model_family: qwen4
-      model: qwen4-author
+      provider: middle-tier-author
+      model_family: deepseek
+      model: middle-tier
       acp_command:
       - prove-it-acp-harness
       extensions_policy: session_ephemeral
       timeout_seconds: 1800
     qwen4-critic-native:
       backend: native_llm
-      provider: basalt-critic
-      model_family: qwen4
-      model: qwen4-critic
+      provider: middle-tier-critic
+      model_family: deepseek
+      model: middle-tier
       acp_command: []
       extensions_policy: null
       timeout_seconds: null
     qwen4-council-a-native:
       backend: native_llm
-      provider: basalt-council-a
-      model_family: qwen4
-      model: qwen4-council-a
+      provider: middle-tier-council-a
+      model_family: deepseek
+      model: middle-tier
       acp_command: []
       extensions_policy: null
       timeout_seconds: null
     qwen4-council-b-native:
       backend: native_llm
-      provider: basalt-council-b
-      model_family: qwen4
-      model: qwen4-council-b
+      provider: middle-tier-council-b
+      model_family: deepseek
+      model: middle-tier
       acp_command: []
       extensions_policy: null
       timeout_seconds: null
     qwen4-council-c-native:
       backend: native_llm
-      provider: basalt-council-c
-      model_family: qwen4
-      model: qwen4-council-c
+      provider: middle-tier-council-c
+      model_family: deepseek
+      model: middle-tier
       acp_command: []
       extensions_policy: null
       timeout_seconds: null
@@ -226,10 +219,9 @@ retention:
   inline_event_days: 90
   archive_rollup_cooldown_hours: 12
 world_model_policy:
-  auto_manage: true
-  registered_world_model_slugs:
-  - pgdog-pool-waiter-checkin-model
-  - pgdog-replication-maintenance-model
+  # Off, with no registered models, so that no batch on a model starts by itself.
+  auto_manage: false
+  registered_world_model_slugs: []
   builder_oracle_quota:
     max_calls_per_goal: 20
     max_cases_per_call: 25
