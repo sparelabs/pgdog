@@ -13,25 +13,29 @@ pub(super) struct Waiting {
 
 impl Drop for Waiting {
     fn drop(&mut self) {
-        if !self.waiting {
-            return;
-        }
-
-        // An assignment can already be in the channel when checkout is
-        // cancelled. Close first, remove the waiter under the same lock the
-        // sender uses, and check in any server that was sent but not received.
-        self.rx.close();
-        self.pool.lock().remove_waiter(self.request.id);
-
-        if let Ok(Ok(server)) = self.rx.try_recv()
-            && let Err(err) = self.pool.checkin(server)
-        {
-            error!("pool checkin error: {} [{}]", err, self.pool.addr());
+        if self.waiting {
+            Self::reclaim(&self.pool, &mut self.rx, self.request);
         }
     }
 }
 
 impl Waiting {
+    /// Cancel a pending checkout.
+    ///
+    /// An assignment can already be in the channel when checkout is
+    /// cancelled. Close first, remove the waiter under the same lock the
+    /// sender uses, and check in any server that was sent but not received.
+    fn reclaim(pool: &Pool, rx: &mut Receiver<Result<Box<Server>, Error>>, request: Request) {
+        rx.close();
+        pool.lock().remove_waiter(request.id);
+
+        if let Ok(Ok(server)) = rx.try_recv()
+            && let Err(err) = pool.checkin(server)
+        {
+            error!("pool checkin error: {} [{}]", err, pool.addr());
+        }
+    }
+
     /// Create new waiter.
     pub(super) fn new(pool: Pool, request: &Request) -> Result<Self, Error> {
         let request = *request;
@@ -68,11 +72,20 @@ impl Waiting {
 
     /// Wait for connection from the pool.
     pub(super) async fn wait(&mut self) -> Result<(Guard, Instant), Error> {
-        // Can be cancelled. Drop will remove the waiter from the queue
-        // and check in a server that was sent but not received.
-        let server = (&mut self.rx).await;
+        // Can be cancelled. Dropping this future removes the waiter from the
+        // queue and checks in a server that was sent but not received, even
+        // if the caller keeps `Waiting` alive afterwards.
+        let mut cancel = WaitCancellationGuard {
+            pool: &self.pool,
+            rx: &mut self.rx,
+            request: self.request,
+            armed: true,
+        };
+        let server = (&mut *cancel.rx).await;
+        cancel.armed = false;
+        drop(cancel);
 
-        // Disarm the guard. We can't be cancelled beyond this point.
+        // Disarm the waiting state. We can't be cancelled beyond this point.
         self.waiting = false;
 
         let now = Instant::now();
@@ -92,6 +105,22 @@ impl Waiting {
     }
 }
 
+/// Reclaims an assigned server if the `wait` future itself is dropped.
+struct WaitCancellationGuard<'a> {
+    pool: &'a Pool,
+    rx: &'a mut Receiver<Result<Box<Server>, Error>>,
+    request: Request,
+    armed: bool,
+}
+
+impl Drop for WaitCancellationGuard<'_> {
+    fn drop(&mut self) {
+        if self.armed {
+            Waiting::reclaim(self.pool, self.rx, self.request);
+        }
+    }
+}
+
 #[derive(Debug)]
 pub(super) struct Waiter {
     pub(super) request: Request,
@@ -102,14 +131,12 @@ pub(super) struct Waiter {
 mod tests {
 
     use super::*;
-    use crate::backend::pool::Pool;
+    use crate::backend::pool::{Address, Config, PoolConfig};
     use crate::net::messages::FrontendPid;
     use tokio::time::{Duration, sleep, timeout};
 
     #[tokio::test]
     async fn test_cancellation_checks_in_an_assigned_server() {
-        use super::super::{Address, Config, PoolConfig};
-
         let pool = Pool::new(&PoolConfig {
             address: Address::new_test(),
             config: Config {
@@ -147,6 +174,73 @@ mod tests {
         assert_eq!(state.checked_out, 0);
         assert_eq!(state.idle, 1);
         assert_eq!(pool.lock().total(), state.checked_out + state.idle);
+    }
+
+    #[tokio::test]
+    async fn test_dropped_wait_future_checks_in_an_assigned_server() {
+        let pool = Pool::new_test();
+        pool.lock().online = true;
+
+        let request = Request::unrouted(FrontendPid::new());
+        let mut waiting = Waiting::new(pool.clone(), &request).expect("enqueue checkout");
+        let mut wait = Box::pin(waiting.wait());
+        assert!(futures::poll!(wait.as_mut()).is_pending());
+
+        pool.lock().put(Box::new(Server::default()), Instant::now());
+        assert_eq!(pool.state().checked_out, 1);
+
+        // Cancel only the wait future while keeping `Waiting` alive.
+        drop(wait);
+
+        let state = pool.state();
+        assert_eq!(state.checked_out, 0);
+        assert_eq!(state.idle, 1);
+        assert_eq!(state.waiting, 0);
+
+        // Dropping the now-disarmed `Waiting` must not double check in.
+        drop(waiting);
+        let state = pool.state();
+        assert_eq!(state.checked_out, 0);
+        assert_eq!(state.idle, 1);
+    }
+
+    #[tokio::test]
+    async fn test_cancellation_checks_in_an_assigned_server_after_pool_move() {
+        let config = |max: usize| Config {
+            max,
+            min: 0,
+            ..Config::default()
+        };
+        let source = Pool::new(&PoolConfig {
+            address: Address::new_test(),
+            config: config(1),
+        });
+        let destination = Pool::new(&PoolConfig {
+            address: Address::new_test(),
+            config: config(1),
+        });
+        source.lock().online = true;
+        destination.lock().online = true;
+
+        let request = Request::unrouted(FrontendPid::new());
+        let mut waiting = Waiting::new(source.clone(), &request).expect("enqueue checkout");
+        let mut receive = Box::pin(waiting.wait());
+        assert!(futures::poll!(receive.as_mut()).is_pending());
+
+        source
+            .lock()
+            .put(Box::new(Server::default()), Instant::now());
+        assert_eq!(source.state().checked_out, 1);
+
+        // Simulate FORCE_RELOAD moving the old generation into a replacement.
+        source.move_conns_to(&destination).expect("move pool");
+
+        drop(receive);
+        drop(waiting);
+
+        let state = destination.state();
+        assert_eq!(state.checked_out, 0);
+        assert_eq!(state.idle, 1);
     }
 
     #[tokio::test]
