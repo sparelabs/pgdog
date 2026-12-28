@@ -220,7 +220,7 @@ impl Address {
     #[cfg(test)]
     pub(crate) fn new_test() -> Self {
         Self {
-            host: "127.0.0.1".into(),
+            host: crate::backend::fake_server::HOST.into(),
             port: 5432,
             user: "pgdog".into(),
             passwords: vec!["pgdog".into()],
