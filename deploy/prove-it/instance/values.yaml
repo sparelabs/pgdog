@@ -11,7 +11,7 @@ replicas:
 
 images:
   # Built from e35f3d1f (image-build-e35f3d1f-r29).
-  controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:e35f3d1f@sha256:3bd61754105613b4838b221c5061b50ea40d1da8bb90d0b3a1f533647b4a2a1f
+  controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:db4d6421@sha256:fc80f775b43448380a6c0d846436ea3fac6903f18fac4704e0b41030a03e82d2
   # Built from e35f3d1f (pgdog-image-build-e35f3d1f-r1) with sparelabs/pgdog 605b17ac crates and PostgreSQL 18.7 in the guest rootfs.
   vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/pgdog-vm-daemon:e35f3d1f-605b17ac@sha256:fb01714d328f2b9ca4059a3b70159e3311355d728e4ffbc262aa7dfc6c3df166
 
