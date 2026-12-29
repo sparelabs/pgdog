@@ -463,7 +463,12 @@ impl Inner {
         // Force close the connection.
         if server.is_force_close() {
             self.force_close += 1;
-            server.disconnect_reason(DisconnectReason::ForceClose);
+            let reason = if server.replication_mode() {
+                DisconnectReason::ReplicationMode
+            } else {
+                DisconnectReason::ForceClose
+            };
+            server.disconnect_reason(reason);
             return Ok(result);
         }
 
