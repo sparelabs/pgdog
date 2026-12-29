@@ -20,6 +20,11 @@ RUN --mount=type=bind,target=/tmp/pgdog set -eu; \
     [ -x /usr/bin/clang ] && [ -x /usr/bin/mold ] && [ ! -e /usr/bin/ld.lld ]; \
     cmake --version | grep -qF '3.31.6'; \
     cargo-nextest nextest --version | grep -qF '0.9.78'; \
+    if [ -n "$(find /opt/prove-it-vendor -mindepth 1 -newermt '2007-01-01' -print -quit)" ]; then \
+      echo "ERROR: vendored path in /opt/prove-it-vendor has non-normalized mtime:" >&2; \
+      find /opt/prove-it-vendor -mindepth 1 -newermt '2007-01-01' -ls | head -n 20 >&2; \
+      exit 1; \
+    fi; \
     RUSTUP_TOOLCHAIN="$(ls /usr/local/rustup/toolchains)"; export RUSTUP_TOOLCHAIN; \
     setpriv --reuid 10002 --regid 10002 --clear-groups sh -eu -c ' \
       home=$(mktemp -d); \
