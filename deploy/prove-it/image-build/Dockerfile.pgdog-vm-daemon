@@ -1,0 +1,88 @@
+# The VM worker for the pgdog instance: prove-it-vm-daemon, with PgDog's tools, its crates and PostgreSQL 18 in the
+# guest's root filesystem, because guests have no network. Nothing of it is in the image that the other instances share.
+#
+# The build context is a checkout of PgDog at the commit that the instance starts from. The named context "tools" is
+# deploy/prove-it/image-build/pgdog-guest. Built only in the cluster, by deploy/prove-it/image-build. Rebuild it when
+# Cargo.lock changes, or experiments that need a new crate fail offline.
+ARG BASE_IMAGE
+
+FROM ${BASE_IMAGE} AS base
+
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS erofs
+RUN --mount=type=cache,id=prove-it-apt-cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=prove-it-apt-lists,target=/var/lib/apt/lists,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends erofs-utils
+
+FROM erofs AS unpack
+COPY --from=base /opt/prove-it/vm-assets/rootfs.erofs /rootfs.erofs
+RUN fsck.erofs --extract=/guest /rootfs.erofs
+
+# The shared guest as a build stage, so that PgDog's crates and PostgreSQL are built with the guest's own compiler.
+FROM scratch AS shared
+COPY --from=unpack /guest/ /
+ENV PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    RUSTUP_HOME=/usr/local/rustup
+
+# Build PostgreSQL, PgDog tools, and PgDog's vendored crates against the same pinned rust:bookworm base
+# as Dockerfile.image-inputs so they stay cached across prove-it commits that only rebuild BASE_IMAGE.
+FROM rust:bookworm@sha256:ee8a3230f0354f37138a93947f3e75893448215e160623e125340aa2da114b1d AS packages-builder
+COPY --from=tools tools.sh /tmp/tools.sh
+RUN --mount=type=cache,id=pgdog-apt-cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=pgdog-apt-lists,target=/var/lib/apt/lists,sharing=locked \
+    rm -f /etc/apt/apt.conf.d/docker-clean \
+    && KEEP_APT_LISTS=1 bash /tmp/tools.sh packages
+
+FROM packages-builder AS postgres
+RUN bash /tmp/tools.sh postgres /out
+
+FROM packages-builder AS programs
+RUN bash /tmp/tools.sh programs /out
+
+FROM packages-builder AS vendor
+COPY . /src
+# The checkout names a Rust version without its last digit. Use the installed one instead of downloading another.
+RUN --mount=type=cache,id=pgdog-cargo-registry,target=/tmp/cargo/registry,sharing=locked \
+    --mount=type=cache,id=pgdog-cargo-git,target=/tmp/cargo/git,sharing=locked \
+    export CARGO_HOME=/tmp/cargo RUSTUP_TOOLCHAIN="$(ls /usr/local/rustup/toolchains)" \
+    && bash /tmp/tools.sh vendor /src /vendor
+
+FROM shared AS guest
+COPY --from=tools tools.sh /tmp/tools.sh
+RUN --mount=type=cache,id=pgdog-apt-cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,id=pgdog-apt-lists,target=/var/lib/apt/lists,sharing=locked \
+    set -eu; \
+    export KEEP_APT_LISTS=1; \
+    if [ -f /etc/apt/apt.conf.d/docker-clean ]; then mv /etc/apt/apt.conf.d/docker-clean /tmp/docker-clean; fi; \
+    bash /tmp/tools.sh packages; \
+    if [ -f /tmp/docker-clean ]; then mv /tmp/docker-clean /etc/apt/apt.conf.d/docker-clean; fi; \
+    rm -rf /opt/prove-it-vendor /tmp/tools.sh
+COPY --from=postgres /out/ /
+COPY --from=programs /out/ /
+COPY --from=vendor /vendor /opt/prove-it-vendor
+
+# Runs PgDog's cargo files, so nothing of this stage gets into the image except the stamp.
+FROM guest AS checked
+COPY --from=tools tools.sh /tmp/tools.sh
+COPY --chown=10002:10002 . /tmp/src
+RUN export RUSTUP_TOOLCHAIN="$(ls /usr/local/rustup/toolchains)" \
+    && setpriv --reuid 10002 --regid 10002 --clear-groups bash /tmp/tools.sh check /tmp/src /opt/prove-it-vendor
+RUN export RUSTUP_TOOLCHAIN="$(ls /usr/local/rustup/toolchains)" \
+    && bash /tmp/tools.sh stamp /opt/prove-it-vendor >/stamp \
+    && cat /stamp && grep -Eqx 'rustc 1\.100\.[0-9]+ \([0-9a-f]+ [0-9-]+\) pgdog-guest [0-9a-f]{64}' /stamp
+
+FROM erofs AS rootfs
+COPY --from=checked /stamp /out/rootfs.erofs.toolchain-version
+# As in Dockerfile.image-inputs: BuildKit's own files don't belong in the guest.
+RUN --mount=type=bind,from=guest,target=/guest,rw set -eu; \
+    : >/guest/etc/resolv.conf; : >/guest/etc/hosts; : >/guest/etc/hostname; : >/guest/dev/console; \
+    mkdir -p /guest/dev/pts /guest/dev/shm; ln -sfn /proc/mounts /guest/etc/mtab; \
+    test -x /guest/sbin/init; test -x /guest/sbin/prove-it-sandbox-init; \
+    mkfs.erofs -zlz4hc,3 /out/rootfs.erofs /guest >/tmp/mkfs.log || { tail /tmp/mkfs.log; exit 1; }; \
+    fsck.erofs /out/rootfs.erofs
+
+FROM ${BASE_IMAGE}
+COPY --from=rootfs /out/ /opt/prove-it/vm-assets/
+# Fail the build on a truncated or half-written root filesystem.
+RUN fsck.erofs /opt/prove-it/vm-assets/rootfs.erofs

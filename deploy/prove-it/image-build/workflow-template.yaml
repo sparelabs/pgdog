@@ -1,0 +1,294 @@
+# Builds and pushes pgdog-vm-daemon layered on top of a pinned prove-it vm-daemon base image.
+# Reuses prove-it's existing image-build ServiceAccounts and NetworkPolicies via matching pod labels.
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: pgdog-image-build
+spec:
+  entrypoint: main
+  arguments:
+    parameters:
+      # Base prove-it vm-daemon image tag and digest in forgejo.prove-it.int.sparelabs.ca/prove-it-images/vm-daemon.
+      - name: base_tag
+      - name: base_digest
+      # Its Cargo.lock decides which crates the pgdog worker has.
+      - {name: pgdog_commit, value: cf728f5e70816c768c87abb7094b02ce2c881350}
+      # Set it to 2 or more to build the same commit again. It ends up in the tag, because a tag never moves.
+      - {name: attempt, value: '1'}
+  serviceAccountName: image-build
+  automountServiceAccountToken: false
+  executor:
+    serviceAccountName: image-build
+  activeDeadlineSeconds: 14400
+  # One pgdog image build at a time
+  synchronization:
+    mutexes:
+      - name: pgdog-image-build
+  # All three, because Argo CD would run a committed Workflow again if it went away.
+  ttlStrategy:
+    secondsAfterCompletion: 604800
+    secondsAfterSuccess: 604800
+    secondsAfterFailure: 604800
+  # Finished pods keep their logs for a day.
+  podGC:
+    strategy: OnWorkflowCompletion
+    deleteDelayDuration: 24h
+  # The root user in every step is an ordinary user on the node.
+  podSpecPatch: |
+    enableServiceLinks: false
+    hostUsers: false
+  podMetadata:
+    labels:
+      app.kubernetes.io/name: image-build
+    annotations:
+      cluster-autoscaler.kubernetes.io/safe-to-evict: 'false'
+  # Nodes for the steps with credentials. Build runs on untrusted image-build nodes inside a microVM.
+  nodeSelector:
+    cloud.google.com/compute-class: spot-first-nested-virt
+    prove-it.sparelabs.com/untrusted: image-push
+  tolerations:
+    - key: prove-it.sparelabs.com/untrusted
+      operator: Equal
+      value: image-push
+      effect: NoSchedule
+    - key: sandbox.gke.io/runtime
+      operator: Equal
+      value: microvm
+      effect: NoSchedule
+  # Persistent PVC (pvc.yaml) keeps BuildKit, apt, and Cargo caches across runs; the mutex above guarantees
+  # strictly one workflow accesses it at a time.
+  # The Secrets are optional so that a missing one fails its step with a message, instead of a pod that never starts.
+  volumes:
+    - name: build
+      persistentVolumeClaim:
+        claimName: pgdog-image-build
+    - name: scripts
+      configMap:
+        name: pgdog-image-build
+        defaultMode: 0555
+    - name: registry-pull
+      secret:
+        secretName: prove-it-images-pull
+        defaultMode: 0400
+        optional: true
+        items: [{key: .dockerconfigjson, path: config.json}]
+    - name: registry-push
+      secret:
+        secretName: prove-it-images-push
+        defaultMode: 0400
+        optional: true
+        items: [{key: .dockerconfigjson, path: config.json}]
+
+  templates:
+    - name: main
+      dag:
+        tasks:
+          - {name: fetch, template: fetch}
+          - {name: build, template: build, dependencies: [fetch]}
+          - {name: push, template: push, dependencies: [build]}
+
+    # Holds read-only registry pull credentials, so it runs nothing from the checkout.
+    - name: fetch
+      metadata:
+        labels:
+          app.kubernetes.io/component: fetch
+      activeDeadlineSeconds: 1800
+      retryStrategy: &retry
+        # Spot nodes can go away. The scripts exit with 1 when another try would not help.
+        limit: 2
+        retryPolicy: Always
+        expression: lastRetry.exitCode != "1"
+      initContainers:
+        - name: source
+          image: docker.io/alpine/git@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5
+          command: [/scripts/fetch.sh, source]
+          env: &env
+            - {name: BASE_TAG, value: '{{workflow.parameters.base_tag}}'}
+            - {name: BASE_DIGEST, value: '{{workflow.parameters.base_digest}}'}
+            - {name: PGDOG_COMMIT, value: '{{workflow.parameters.pgdog_commit}}'}
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources: &small
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: build, mountPath: /build}
+        - name: api-addresses
+          image: docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+          command: [/scripts/fetch.sh, api-addresses]
+          securityContext: *locked
+          resources: *small
+          volumeMounts:
+            - {name: scripts, mountPath: /scripts, readOnly: true}
+            - {name: build, mountPath: /build}
+      container:
+        image: &crane gcr.io/go-containerregistry/crane@sha256:e78770b31258a3846f878036d9c1f63fbe4c871f9f56990bf77fd95c013e3c1b
+        command: [/busybox/sh, /scripts/fetch.sh, base]
+        env:
+          - {name: BASE_TAG, value: '{{workflow.parameters.base_tag}}'}
+          - {name: BASE_DIGEST, value: '{{workflow.parameters.base_digest}}'}
+          - {name: DOCKER_CONFIG, value: /registry}
+        securityContext: *locked
+        resources: *small
+        volumeMounts:
+          - {name: scripts, mountPath: /scripts, readOnly: true}
+          - {name: registry-pull, mountPath: /registry, readOnly: true}
+          - {name: build, mountPath: /build}
+
+    # Argo's own container calls the Kubernetes API and shares its pod's network. So the build runs as a Job, which has
+    # neither. This step only starts the Job and waits.
+    - name: build
+      executor:
+        serviceAccountName: image-build-jobs
+      metadata:
+        labels:
+          app.kubernetes.io/component: job-starter
+      retryStrategy: *retry
+      resource:
+        action: apply
+        setOwnerReference: true
+        successCondition: status.succeeded > 0
+        failureCondition: status.conditions.0.type in (FailureTarget, Failed)
+        manifest: |
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: '{{workflow.name}}-build'
+            labels:
+              app.kubernetes.io/name: image-build
+              app.kubernetes.io/component: build
+          spec:
+            activeDeadlineSeconds: 10800
+            ttlSecondsAfterFinished: 86400
+            # Spot nodes can go away. The scripts exit with 1 when the code is at fault, and another try would not help.
+            backoffLimit: 2
+            podFailurePolicy:
+              rules:
+                - action: FailJob
+                  onExitCodes:
+                    operator: In
+                    values: [1]
+            template:
+              metadata:
+                labels:
+                  app.kubernetes.io/name: image-build
+                  app.kubernetes.io/component: build
+                annotations:
+                  cluster-autoscaler.kubernetes.io/safe-to-evict: 'false'
+              spec:
+                runtimeClassName: microvm
+                serviceAccountName: image-build-untrusted
+                automountServiceAccountToken: false
+                enableServiceLinks: false
+                restartPolicy: Never
+                nodeSelector:
+                  cloud.google.com/compute-class: spot-first-nested-virt
+                  cloud.google.com/gke-os-distribution: ubuntu
+                  prove-it.sparelabs.com/untrusted: image-build
+                tolerations:
+                  - key: prove-it.sparelabs.com/untrusted
+                    operator: Equal
+                    value: image-build
+                    effect: NoSchedule
+                  - key: sandbox.gke.io/runtime
+                    operator: Equal
+                    value: microvm
+                    effect: NoSchedule
+                initContainers:
+                  - name: isolation
+                    image: docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+                    command: [/isolation/isolation.sh, /work/api-addresses]
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                        drop: [ALL]
+                    resources:
+                      requests:
+                        cpu: 100m
+                        memory: 128Mi
+                      limits:
+                        memory: 128Mi
+                    volumeMounts:
+                      - name: isolation-scripts
+                        mountPath: /isolation
+                        readOnly: true
+                      - name: work
+                        mountPath: /work
+                        readOnly: true
+                containers:
+                  - name: build
+                    command: [/scripts/build.sh]
+                    env:
+                      - name: BASE_TAG
+                        value: '{{workflow.parameters.base_tag}}'
+                      - name: BASE_DIGEST
+                        value: '{{workflow.parameters.base_digest}}'
+                      - name: PGDOG_COMMIT
+                        value: '{{workflow.parameters.pgdog_commit}}'
+                    image: docker.io/moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
+                    # BuildKit mounts filesystems, configures cgroups/BPF, and starts containers inside this pod's
+                    # GKE microVM guest kernel. Privileged applies only inside the disposable microVM, never the host.
+                    securityContext:
+                      privileged: true
+                    # GKE managed kata-clh (runtimeClassName: microvm) boots a 1-vCPU VM unless limits.cpu is set.
+                    resources:
+                      requests:
+                        cpu: '14'
+                        memory: 24Gi
+                      limits:
+                        cpu: '14'
+                        memory: 28Gi
+                    volumeMounts:
+                      - name: scripts
+                        mountPath: /scripts
+                        readOnly: true
+                      - name: work
+                        mountPath: /build
+                volumes:
+                  - name: scripts
+                    configMap:
+                      name: pgdog-image-build
+                      defaultMode: 0555
+                  - name: isolation-scripts
+                    configMap:
+                      name: image-build
+                      defaultMode: 0555
+                  - name: work
+                    persistentVolumeClaim:
+                      claimName: pgdog-image-build
+
+    # The only step with the push credential. It reads what the build made, but runs none of it.
+    - name: push
+      metadata:
+        labels:
+          app.kubernetes.io/component: push
+      activeDeadlineSeconds: 3600
+      retryStrategy: *retry
+      container:
+        image: *crane
+        command: [/busybox/sh, /scripts/push.sh]
+        env:
+          - {name: BASE_TAG, value: '{{workflow.parameters.base_tag}}'}
+          - {name: PGDOG_COMMIT, value: '{{workflow.parameters.pgdog_commit}}'}
+          - {name: ATTEMPT, value: '{{workflow.parameters.attempt}}'}
+          - {name: DOCKER_CONFIG, value: /registry}
+        securityContext: *locked
+        resources: *small
+        volumeMounts:
+          - {name: scripts, mountPath: /scripts, readOnly: true}
+          - {name: registry-push, mountPath: /registry, readOnly: true}
+          - {name: build, mountPath: /build, readOnly: true}
+      outputs:
+        parameters:
+          - name: images
+            globalName: images
+            valueFrom:
+              path: /tmp/images
