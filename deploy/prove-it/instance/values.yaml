@@ -83,9 +83,11 @@ vpa:
 # Horizontal autoscaling on active VM slots (non-CPU / non-memory Prometheus/Mimir trigger).
 keda:
   enabled: true
+  envoy:
+    maxReplicas: 20
   vmDaemon:
     enabled: true
     perPodMtlsSan: true
     minReplicas: 1
-    maxReplicas: 3
+    maxReplicas: 20
     activeSlotsThreshold: '4'
