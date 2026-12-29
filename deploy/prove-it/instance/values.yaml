@@ -10,8 +10,8 @@ replicas:
   vmDaemon: 1
 
 images:
-  # Built from c1ddbb59 (IP-6589 vm-daemon ID validation, prove-it-mtls, scoped reg, negation globs, full abort harvest, hybrid locking).
-  controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:f38fa25d@sha256:04b43a20da84261ee4c48e598a0c1e1cae43e9a480bd516f61142da79824961d
+  # Built from e35f3d1f (image-build-e35f3d1f-r29).
+  controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:e35f3d1f@sha256:3bd61754105613b4838b221c5061b50ea40d1da8bb90d0b3a1f533647b4a2a1f
   # Built from c1ddbb59 with sparelabs/pgdog cf728f5e crates and PostgreSQL 18.7 in the guest rootfs.
   vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/pgdog-vm-daemon:f38fa25d-cf728f5e@sha256:d1f8c2b76e2d6cec70580497e2bcc4bacb4c3a72fdeefe5b562f12160695cf8c
 
