@@ -1,0 +1,92 @@
+# deploy/gke/instance/values.yaml in sparelabs/prove-it explains these.
+name: pgdog
+database: prove_it_pgdog
+botLogin: pgdog-bot
+litellmDailyBudgetUsd: 50
+
+replicas:
+  controller: 1
+  envoy: 1
+  vmDaemon: 1
+
+images:
+  # Built from c1ddbb59 (IP-6589 vm-daemon ID validation, prove-it-mtls, scoped reg, negation globs, full abort harvest, hybrid locking).
+  controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:f38fa25d@sha256:04b43a20da84261ee4c48e598a0c1e1cae43e9a480bd516f61142da79824961d
+  # Built from c1ddbb59 with sparelabs/pgdog cf728f5e crates and PostgreSQL 18.7 in the guest rootfs.
+  vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/pgdog-vm-daemon:f38fa25d-cf728f5e@sha256:d1f8c2b76e2d6cec70580497e2bcc4bacb4c3a72fdeefe5b562f12160695cf8c
+
+# pgdog is public, so this instance must never get a repository with private content: its agents would see it.
+repositories:
+  - repo_id:
+      forge: forgejo
+      owner: cloudnative-pg
+      name: pgdog
+    forge_profile: default-forgejo
+    git_url: http://forgejo.prove-it.svc.cluster.local:3000/cloudnative-pg/pgdog.git
+    public: true
+    runner_policy:
+      fast: cloud-hypervisor
+      expensive: argo-workflows
+      live: live-telemetry
+    allowed_target_namespaces: [prove-it]
+
+# pgdog is public. Omit agent and model names from commits (keep job ID, trace ID, and context digest links).
+nameAgentsInCommits: false
+
+# cnpg's instance signed pgdog's older records, under the default key ID.
+dsse:
+  keyId: prove-it-controller-pgdog-ed25519-v1
+  verifyingKeys:
+    prove-it-controller-ed25519-v1: 75rZu9/IXebzJi+dL6lh5D6OkoEnW4F5OQqJ9N4QpYc=
+
+controller:
+  memory: 3Gi
+  agentDiskQuotaMb: 24576
+  maxNativeLlmConcurrency: 12
+  maxWriteConcurrency: 4
+  initialWriteConcurrency: 4
+  maxEvalConcurrency: 6
+  initialEvalConcurrency: 4
+  anthropicProxyRequired: true
+  claudeEscalation: true
+
+vmDaemon:
+  hardened: true
+  cpuRequest: 14
+  # Headroom above 6 * 8Gi VMs for the vm-daemon process and page cache on a dedicated 16-vCPU/64GiB node.
+  memory: 48Gi
+  overlayMode: copy
+  scratch: 80Gi
+  maxVms: 6
+  maxVmMemoryMb: 8192
+  maxVmDiskMb: 24576
+  oneWorkerPerNode: true
+  pool: generic-x86_64
+
+egressHosts: []
+allowedWorkflowTemplates: []
+
+# Phase 3 strict Kubernetes v1.37 PodCertificate + ClusterTrustBundle pod-to-pod mTLS.
+podMtls:
+  enabled: true
+  mode: strict
+
+# Vertical autoscaling (CPU & memory in-place resize without evicting active VMs unless node cannot fit).
+vpa:
+  vmDaemon:
+    updateMode: InPlaceOrRecreate
+    minAllowedCpu: '4'
+    minAllowedMemory: 16Gi
+    maxAllowedCpu: '16'
+    maxAllowedMemory: 64Gi
+
+# Horizontal autoscaling on active VM slots (non-CPU / non-memory Prometheus/Mimir trigger).
+# Gated at maxReplicas: 1 until the next image-build rolls out dynamic DNS SRV/PTR peer discovery +
+# prove_it_vm_active_slots + graceful SIGTERM drain (then raise maxReplicas to 3 and enable perPodMtlsSan: true).
+keda:
+  enabled: true
+  vmDaemon:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 1
+    activeSlotsThreshold: '4'
