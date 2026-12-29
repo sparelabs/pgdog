@@ -1,0 +1,18 @@
+# Builds pgdog-vm-daemon on top of prove-it vm-daemon e35f3d1f (r29) with sparelabs/pgdog 605b17ac.
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  # A fixed name, because Argo CD would run it again if it went away.
+  name: pgdog-image-build-e35f3d1f-r1
+  annotations:
+    # Same wave as the WaitForFirstConsumer PVC so the workflow can bind it after the WorkflowTemplate syncs.
+    argocd.argoproj.io/sync-wave: '10'
+spec:
+  workflowTemplateRef:
+    name: pgdog-image-build
+  arguments:
+    parameters:
+      - {name: base_tag, value: e35f3d1f}
+      - {name: base_digest, value: 'sha256:55b18d26620797d3cd80282b9054b441e7efdb8ad08b5b7e26e8c5c1c0d9afeb'}
+      - {name: pgdog_commit, value: 605b17ac67ed48f9d63b13734cc08b1e935159bb}
+      - {name: attempt, value: '1'}
