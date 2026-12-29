@@ -1,0 +1,17 @@
+# Persistent cache shared across pgdog-image-build runs. WorkflowTemplate/pgdog-image-build holds a mutex
+# (synchronization.mutexes: [name: pgdog-image-build]), so at most one workflow uses this claim at a time.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pgdog-image-build
+  annotations:
+    argocd.argoproj.io/sync-wave: '10'
+  labels:
+    app.kubernetes.io/name: image-build
+    app.kubernetes.io/component: build
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard-rwo
+  resources:
+    requests:
+      storage: 60Gi

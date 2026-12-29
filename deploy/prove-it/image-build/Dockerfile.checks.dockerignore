@@ -1,0 +1,1 @@
+# Empty on purpose: PgDog's own .dockerignore leaves out files that Cargo.toml names.
