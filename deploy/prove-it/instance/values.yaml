@@ -40,9 +40,10 @@ dsse:
     prove-it-controller-ed25519-v1: 75rZu9/IXebzJi+dL6lh5D6OkoEnW4F5OQqJ9N4QpYc=
 
 controller:
-  memory: 3Gi
+  memory: 4Gi
   agentDiskQuotaMb: 24576
-  maxNativeLlmConcurrency: 12
+  discoveryConcurrency: 24
+  maxNativeLlmConcurrency: 40
   maxWriteConcurrency: 4
   initialWriteConcurrency: 4
   maxEvalConcurrency: 6
