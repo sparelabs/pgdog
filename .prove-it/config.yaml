@@ -55,6 +55,7 @@ scopes:
   backend:
     paths:
     - pgdog/src/backend/**
+    - '!pgdog/src/backend/pool/**'
     requirement_paths: []
     sandbox: null
   config:
@@ -77,20 +78,20 @@ scopes:
 batching:
   max_commits: 10
   max_wait_minutes: 60
-  max_concurrent_batches: 1
-  parallel_scope_trains: false
-  max_new_requirements_per_batch: 1
+  max_concurrent_batches: 4
+  parallel_scope_trains: true
+  max_new_requirements_per_batch: 2
   on_impasse: eject_culprit
   priority_hotfix_label: null
   min_signal_batch_cooldown_minutes: 60
-  max_goals_per_batch: 1
+  max_goals_per_batch: 4
   allow_partial_requirement_promotion: true
   require_coverage_critic_audit: false
   reverify_upheld_milestones_on_promotion: true
 budgets:
   hypotheses_per_goal: 3
   max_fix_attempts_per_violation: 8
-  parallel_fix_candidates: 1
+  parallel_fix_candidates: 2
   parallel_modeller_candidates: null
   max_best_of_n_waves: null
   max_critic_rounds_per_fix: 3
@@ -104,7 +105,7 @@ budgets:
   max_pre_batch_tokens_per_requirement: 100000
   max_unbound_tokens_per_day: 200000
   max_live_graduation_tokens: 50000
-  max_runner_minutes_per_batch: 180
+  max_runner_minutes_per_batch: 240
   confidence_decay_days: 30
   max_decay_reexaminations_per_day: 50
   alpha_significance: 0.01
