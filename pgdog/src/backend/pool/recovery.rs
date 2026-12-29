@@ -19,9 +19,11 @@ pub(super) struct Recovery {
 
 impl Recovery {
     pub(super) fn new(mut server: Box<Server>, pool: Pool, cleanup: Cleanup) -> Self {
-        // Check-in always closes replication connections. Draining a WAL stream
-        // here would keep its sender alive until the recovery timeout.
-        let needed = !server.replication_mode()
+        // Check-in always closes abandoned replication WAL streams (CopyBoth)
+        // immediately. Draining or recovering one here would send protocol
+        // commands to a dirty/terminated WAL stream and keep its sender alive
+        // until the recovery timeout.
+        let needed = !server.is_replication_connection()
             && !server.is_force_close()
             && (server.in_transaction()
                 || cleanup.needed()
@@ -280,6 +282,36 @@ mod test {
             .await?;
 
         assert_eq!(checked_out, 0, "a WAL stream must check in synchronously");
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn test_abandoned_copyboth_stream_closes_without_recovery()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let pool = Pool::new(&PoolConfig {
+            address: Address::new_test(),
+            config: Config {
+                max: 1,
+                min: 0,
+                connection_recovery: ConnectionRecovery::Recover,
+                ..Config::default()
+            },
+        });
+        pool.launch();
+
+        let mut guard = pool.get(&Request::default()).await?;
+        guard.set_streaming_for_test(true);
+        drop(guard);
+
+        let state = pool.state();
+        assert_eq!(
+            state.checked_out, 0,
+            "an abandoned CopyBoth stream must check in synchronously"
+        );
+        assert_eq!(
+            state.total, 0,
+            "an abandoned CopyBoth stream must be closed, not retained"
+        );
         Ok(())
     }
 
