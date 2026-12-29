@@ -75,6 +75,10 @@ vendor)
   # The VM's init puts the folder's own name in the place of __VENDOR_DIR__.
   sed "s|^directory = .*|directory = \"__VENDOR_DIR__\"|" /tmp/vendor.toml >"$3/cargo-vendor-config.toml"
   chmod -R a+rX,go-w "$3"
+  # Normalize all vendored file and directory mtimes to Cargo's deterministic crates.io tarball epoch
+  # (2006-07-24 01:21:28 UTC) so directory rerun-if-changed paths (such as aws-lc-sys/aws-lc/) and
+  # git-vendored crates never appear newer than a reused warm build cache's invoked.timestamp.
+  find "$3" -exec touch -h -d '@1153704088' {} +
   ;;
 stamp)
   # Part of the build cache's key, so that other tools or crates don't reuse an old cache. One line.
@@ -100,6 +104,11 @@ check)
   [ -x /usr/bin/clang ] && [ -x /usr/bin/mold ] && [ ! -e /usr/bin/ld.lld ]
   cmake --version | grep -qF "$CMAKE"
   cargo-nextest nextest --version | grep -qF "$NEXTEST"
+  if [ -n "$(find "$3" -mindepth 1 -newermt '2007-01-01' -print -quit)" ]; then
+    echo "ERROR: vendored path in $3 has non-normalized mtime:" >&2
+    find "$3" -mindepth 1 -newermt '2007-01-01' -ls | head -n 20 >&2
+    exit 1
+  fi
   $PREFIX/bin/initdb -D "$home/data" -U app -A trust -N --locale=C -E UTF8 >/dev/null
   $PREFIX/bin/pg_ctl -D "$home/data" -w -l "$home/log" -o "-k $home -c listen_addresses= -c dynamic_shared_memory_type=mmap" start >/dev/null
   $PREFIX/bin/psql -X -h "$home" -U app -Atc 'SHOW server_version' postgres | grep -qx "$POSTGRES"
