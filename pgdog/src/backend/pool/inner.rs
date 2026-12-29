@@ -463,7 +463,7 @@ impl Inner {
         // Force close the connection.
         if server.is_force_close() {
             self.force_close += 1;
-            let reason = if server.replication_mode() {
+            let reason = if server.is_replication_connection() {
                 DisconnectReason::ReplicationMode
             } else {
                 DisconnectReason::ForceClose
@@ -479,9 +479,9 @@ impl Inner {
             return Ok(result);
         }
 
-        // Close connections in replication mode,
-        // they are generally not re-usable.
-        if server.replication_mode() {
+        // Close abandoned replication/WAL stream connections immediately.
+        // They cannot be protocol-recovered and are generally not re-usable.
+        if server.is_replication_connection() {
             server.disconnect_reason(DisconnectReason::ReplicationMode);
             return Ok(result);
         }
