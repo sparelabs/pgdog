@@ -939,6 +939,11 @@ impl Server {
         self.streaming
     }
 
+    #[cfg(test)]
+    pub(crate) fn set_streaming_for_test(&mut self, streaming: bool) {
+        self.streaming = streaming;
+    }
+
     /// Protocol is out of sync due to an error in extended protocol.
     pub(crate) fn out_of_sync(&self) -> bool {
         self.prepared_statements.out_of_sync()
@@ -1430,6 +1435,16 @@ impl Server {
 
     pub(crate) fn replication_mode(&self) -> bool {
         self.replication_mode
+    }
+
+    /// Connection is using the replication protocol, either because it was
+    /// opened with replication startup options or because it is streaming a
+    /// CopyBoth WAL stream.
+    ///
+    /// Replication connections can't be protocol-recovered or reused: check-in
+    /// closes them immediately without sending any recovery commands.
+    pub(crate) fn is_replication_connection(&self) -> bool {
+        self.replication_mode() || self.streaming
     }
 
     pub(crate) fn prepared_statements_mut(&mut self) -> &mut PreparedStatements {
