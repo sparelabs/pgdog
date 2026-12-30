@@ -12,8 +12,8 @@ replicas:
 images:
   # Built from 202f159f (image-build-202f159f-r45).
   controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:202f159f@sha256:64b0ec8e3f7422dc9434f5fcc33b3ce6ac364d84957a476637cf22c13f73ee76
-  # Trusted prove-it vm-daemon (a2c8def0, image-build-a2c8def0-r40); guest rootfs is mounted separately via ImageVolume.
-  vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/vm-daemon:a2c8def0@sha256:96404aaaddbd91e56d6837f3e1a78be3af5c0304829c26805e505df8dd885323
+  # Trusted prove-it vm-daemon (9741746d, image-build-9741746d-r50); guest rootfs is mounted separately via ImageVolume.
+  vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/vm-daemon:9741746d@sha256:0d9efeb9c45e9457a1b7f32185d12980fc92c3f53b358ce9c38af9f47074012e
   # FROM scratch data-only guest rootfs image mounted via Kubernetes ImageVolume.
   guestRootfs: forgejo.prove-it.int.sparelabs.ca/prove-it-images/pgdog-guest-rootfs:e35f3d1f-67f46277-3@sha256:d47da38258d3f2f02d8d8c7bfe8a1943012b197fce9295f97be2d03f615d08cc
 
