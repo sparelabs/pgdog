@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pushes pgdog-vm-daemon:<base_short>-<pgdog_short> (with optional -<attempt> suffix).
+# Pushes pgdog-guest-rootfs:<base_short>-<pgdog_short> (with optional -<attempt> suffix).
 # It holds the push credential, so it runs nothing that the build made, and never moves an existing tag.
 set -eu
 export PATH=/busybox:/ko-app HOME=/tmp
@@ -14,7 +14,7 @@ PGDOG_SHORT=$(printf '%s' "$PGDOG_COMMIT" | cut -c1-8)
 
 [ -z "$(find /build/out ! -type d ! -type f)" ] || die "the build output has links or special files"
 
-name=pgdog-vm-daemon
+name=pgdog-guest-rootfs
 tag="${BASE_SHORT}-${PGDOG_SHORT}${SUFFIX}"
 want=$(cat "/build/out/$name.digest")
 echo "$want" | grep -qxE 'sha256:[0-9a-f]{64}' || die "'$want' is not a digest"

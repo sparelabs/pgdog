@@ -1,10 +1,12 @@
-# Checks the built pgdog-vm-daemon image. The context is a PgDog checkout, and build.sh runs this without a network
+# Checks the built pgdog-guest-rootfs image. The context is a PgDog checkout, and build.sh runs this without a network
 # (confirmed by the /proc/net/dev check below).
-FROM pgdog-vm-daemon-image AS unpack-pgdog
-RUN grep -Eqx 'rustc [0-9.]+ \([0-9a-f]+ [0-9-]+\) pgdog-guest [0-9a-f]{64}' /opt/prove-it/vm-assets/rootfs.erofs.toolchain-version \
-    && fsck.erofs --extract=/guest /opt/prove-it/vm-assets/rootfs.erofs
+FROM vm-daemon-image AS unpack-pgdog
+COPY --from=pgdog-guest-rootfs-image / /rootfs/
+RUN test -z "$(find /rootfs -mindepth 1 ! -name 'rootfs.erofs' ! -name 'rootfs.erofs.toolchain-version' -o ! -type f)" \
+    && grep -Eqx 'rustc [0-9.]+ \([0-9a-f]+ [0-9-]+\) pgdog-guest [0-9a-f]{64}' /rootfs/rootfs.erofs.toolchain-version \
+    && fsck.erofs --extract=/guest /rootfs/rootfs.erofs
 
-FROM scratch AS pgdog-vm-daemon
+FROM scratch AS pgdog-guest-rootfs
 COPY --from=unpack-pgdog /guest/ /
 ENV PATH=/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     RUSTUP_HOME=/usr/local/rustup

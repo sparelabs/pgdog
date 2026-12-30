@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts what PgDog needs into the VMs' root filesystem, on top of prove-it's own guest (Debian bookworm, Rust 1.100.1).
-# Dockerfile.pgdog-vm-daemon and the measurement Job both use it, so that they measure and ship the same things.
+# Dockerfile.pgdog-guest-rootfs and the measurement Job both use it, so that they measure and ship the same things.
 #
 # Usage: tools.sh packages | postgres <folder> | programs <folder> | vendor <checkout> <folder> | stamp <vendor folder>
 #        tools.sh check <checkout> <vendor folder>

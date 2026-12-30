@@ -1,5 +1,7 @@
-# The VM worker for the pgdog instance: prove-it-vm-daemon, with PgDog's tools, its crates and PostgreSQL 18 in the
-# guest's root filesystem, because guests have no network. Nothing of it is in the image that the other instances share.
+# Data-only OCI image for the pgdog instance's guest root filesystem: /rootfs.erofs and
+# /rootfs.erofs.toolchain-version (mode 0644), built on top of prove-it's shared guest with PgDog's tools,
+# its crates and PostgreSQL 18, because guests have no network. Nothing of it is in the image that the
+# other instances share.
 #
 # The build context is a checkout of PgDog at the commit that the instance starts from. The named context "tools" is
 # deploy/prove-it/image-build/pgdog-guest. Built only in the cluster, by deploy/prove-it/image-build. Rebuild it when
@@ -80,9 +82,8 @@ RUN --mount=type=bind,from=guest,target=/guest,rw set -eu; \
     mkdir -p /guest/dev/pts /guest/dev/shm; ln -sfn /proc/mounts /guest/etc/mtab; \
     test -x /guest/sbin/init; test -x /guest/sbin/prove-it-sandbox-init; \
     mkfs.erofs -zlz4hc,3 /out/rootfs.erofs /guest >/tmp/mkfs.log || { tail /tmp/mkfs.log; exit 1; }; \
-    fsck.erofs /out/rootfs.erofs
+    fsck.erofs /out/rootfs.erofs; \
+    chmod 0644 /out/rootfs.erofs /out/rootfs.erofs.toolchain-version
 
-FROM ${BASE_IMAGE}
-COPY --from=rootfs /out/ /opt/prove-it/vm-assets/
-# Fail the build on a truncated or half-written root filesystem.
-RUN fsck.erofs /opt/prove-it/vm-assets/rootfs.erofs
+FROM scratch
+COPY --from=rootfs /out/ /

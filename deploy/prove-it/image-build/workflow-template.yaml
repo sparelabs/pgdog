@@ -1,4 +1,4 @@
-# Builds and pushes pgdog-vm-daemon layered on top of a pinned prove-it vm-daemon base image.
+# Builds and pushes the data-only pgdog-guest-rootfs OCI image from a pinned prove-it vm-daemon base image.
 # Reuses prove-it's existing image-build ServiceAccounts and NetworkPolicies via matching pod labels.
 apiVersion: argoproj.io/v1alpha1
 kind: WorkflowTemplate
