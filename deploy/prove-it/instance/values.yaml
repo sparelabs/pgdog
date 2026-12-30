@@ -12,8 +12,8 @@ replicas:
 images:
   # Built from 1f7d54ab (image-build-1f7d54ab-r34).
   controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:1f7d54ab@sha256:f0ef7d1e798f677794e9a8160014aff2e330522548b0c058992910f2cabd8438
-  # Trusted prove-it vm-daemon (e35f3d1f); guest rootfs is mounted separately via ImageVolume.
-  vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/vm-daemon:e35f3d1f@sha256:55b18d26620797d3cd80282b9054b441e7efdb8ad08b5b7e26e8c5c1c0d9afeb
+  # Trusted prove-it vm-daemon (a2c8def0, image-build-a2c8def0-r40); guest rootfs is mounted separately via ImageVolume.
+  vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/vm-daemon:a2c8def0@sha256:96404aaaddbd91e56d6837f3e1a78be3af5c0304829c26805e505df8dd885323
   # FROM scratch data-only guest rootfs image mounted via Kubernetes ImageVolume.
   guestRootfs: forgejo.prove-it.int.sparelabs.ca/prove-it-images/pgdog-guest-rootfs:e35f3d1f-67f46277-3@sha256:d47da38258d3f2f02d8d8c7bfe8a1943012b197fce9295f97be2d03f615d08cc
 
@@ -55,6 +55,7 @@ controller:
 
 vmDaemon:
   hardened: true
+  useKvmDevicePlugin: true
   vmmUidBase: 100000
   cpuRequest: 14
   # Headroom above 6 * 8Gi VMs for the vm-daemon process and page cache on a dedicated 16-vCPU/64GiB node.
