@@ -58,11 +58,11 @@ vmDaemon:
   useKvmDevicePlugin: true
   vmmUidBase: 100000
   cpuRequest: 14
-  # Headroom above 6 * 8Gi VMs for the vm-daemon process and page cache on a dedicated 16-vCPU/64GiB node.
+  # Headroom above 4 * 8Gi VMs (8 vCPU each) for the vm-daemon process and page cache on a dedicated 16-vCPU/64GiB node.
   memory: 48Gi
   overlayMode: copy
   scratch: 80Gi
-  maxVms: 6
+  maxVms: 4
   maxVmMemoryMb: 8192
   maxVmDiskMb: 24576
   oneWorkerPerNode: true
@@ -95,4 +95,4 @@ keda:
     perPodMtlsSan: true
     minReplicas: 1
     maxReplicas: 20
-    activeSlotsThreshold: '4'
+    activeSlotsThreshold: '3'

@@ -32,7 +32,7 @@ sandbox:
   # Not used: checks run in VMs whose image the operator chooses.
   image: registry.example.invalid/unused@sha256:0000000000000000000000000000000000000000000000000000000000000000
   nested_virt: false
-  vcpus: 4
+  vcpus: 8
   memory_mb: 8192
   disk_quota_mb: 24576
   warm_build_command: cargo test --workspace --no-run
