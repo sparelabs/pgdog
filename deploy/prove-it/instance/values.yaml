@@ -12,8 +12,10 @@ replicas:
 images:
   # Built from ad5b1ced (image-build-ad5b1ced-r32).
   controller: forgejo.prove-it.int.sparelabs.ca/prove-it-images/controller:ad5b1ced@sha256:eaed63da8a975188e789d1c39f2644d5797ae7fe1caf08c2f0b4670606d9da56
-  # Built from e35f3d1f (pgdog-image-build-e35f3d1f-r1) with sparelabs/pgdog 605b17ac crates and PostgreSQL 18.7 in the guest rootfs.
-  vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/pgdog-vm-daemon:e35f3d1f-c2ff2b4c-2@sha256:442041cebeda15918c9c6af5dd9750949fb6fee451c1b18c75c1119d03d49f2f
+  # Trusted prove-it vm-daemon (e35f3d1f); guest rootfs is mounted separately via ImageVolume.
+  vmDaemon: forgejo.prove-it.int.sparelabs.ca/prove-it-images/vm-daemon:e35f3d1f@sha256:55b18d26620797d3cd80282b9054b441e7efdb8ad08b5b7e26e8c5c1c0d9afeb
+  # FROM scratch data-only guest rootfs image mounted via Kubernetes ImageVolume.
+  guestRootfs: forgejo.prove-it.int.sparelabs.ca/prove-it-images/pgdog-guest-rootfs:e35f3d1f-67f46277-3@sha256:d47da38258d3f2f02d8d8c7bfe8a1943012b197fce9295f97be2d03f615d08cc
 
 # pgdog is public, so this instance must never get a repository with private content: its agents would see it.
 repositories:
@@ -53,6 +55,7 @@ controller:
 
 vmDaemon:
   hardened: true
+  vmmUidBase: 100000
   cpuRequest: 14
   # Headroom above 6 * 8Gi VMs for the vm-daemon process and page cache on a dedicated 16-vCPU/64GiB node.
   memory: 48Gi
