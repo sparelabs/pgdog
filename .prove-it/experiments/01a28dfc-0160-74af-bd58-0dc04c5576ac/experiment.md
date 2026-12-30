@@ -1,35 +1,35 @@
 ---
-affected_paths: []
-author_agent: qwen4-author-acp
-hypothesis_id: 01a28dd6-ef2b-774c-b6bf-bf113af5db90
 id: 01a28dfc-0160-74af-bd58-0dc04c5576ac
-preregistration:
-  execution_model: seeded_simulation
-  fidelity_rules: []
-  holdout_fix_seeds: 3
-  max_infra_error_trials: 0
-  mode: invariant
-  oracle_pattern: assertion
-  runner_template_digest: null
-  simulation_seeds: 3
-  spec_sha256: sha256:f4095dc6ca9a86a7398eb15b54b4c71344ce9d5a8b7069d9cb48652257e1d0b9
-  trial_timeout_seconds: 120
-  violation_min_reproductions: 1
+type: experiment
+hypothesis_id: 01a28dd6-ef2b-774c-b6bf-bf113af5db90
+author_agent: qwen4-author-acp
+tier: fast
 promoted_regression: false
+tags: []
+affected_paths: []
 runner: cloud-hypervisor
+preregistration:
+  mode: invariant
+  execution_model: seeded_simulation
+  simulation_seeds: 3
+  holdout_fix_seeds: 3
+  violation_min_reproductions: 1
+  oracle_pattern: assertion
+  max_infra_error_trials: 0
+  trial_timeout_seconds: 300
+  fidelity_rules: []
+  runner_template_digest: null
+  spec_sha256: sha256:d6cc775da251febd71883eff80eb8beb305dbbc1b1f704e3861c5026eae5b98c
 runner_config:
-  entrypoint: harness/run.sh
   kind: cloud-hypervisor
+  entrypoint: harness/run.sh
+  vm_count: 1
   nested_virt: false
   network_topology: isolated
   power_cut_enabled: false
-  vm_count: 1
 subject:
-  model_pin: null
   subject_kind: artifact
-tags: []
-tier: fast
-type: experiment
+  model_pin: null
 ---
 
 ## Hypothesis under test
