@@ -3,7 +3,7 @@ name: pgdog
 database: prove_it_pgdog
 botLogin: pgdog-bot
 litellmDailyBudgetUsd: 50
-handoverToOperator: annotate
+handoverToOperator: orphan
 
 replicas:
   controller: 1
