@@ -1,0 +1,44 @@
+apiVersion: prove.it/v1alpha1
+kind: ProveItRepo
+metadata:
+  name: pgdog
+  namespace: prove-it
+  labels:
+    prove.it/managed-by: operator
+spec:
+  paused: false
+  litellmDailyBudgetUsd: 50
+  repository:
+    forge: forgejo
+    owner: cloudnative-pg
+    name: pgdog
+    public: true
+    nameAgentsInCommits: false
+    publishAllow: false
+  controller:
+    agentDiskQuotaMb: 24576
+    discoveryConcurrency: 24
+    maxNativeLlmConcurrency: 40
+    maxWriteConcurrency: 4
+    initialWriteConcurrency: 4
+    maxEvalConcurrency: 6
+    initialEvalConcurrency: 4
+    claudeEscalation: true
+    allowedWorkflowTemplates: []
+  vmDaemon:
+    cpuRequest: 14
+    memory: 48Gi
+    scratchSize: 80Gi
+    cacheStorageSize: 30Gi
+    maxVms: 4
+    vcpusPerVm: 8
+    maxVmMemoryMb: 8192
+    maxVmDiskMb: 24576
+    oneWorkerPerNode: true
+    pool: generic-x86_64
+    autoscaling:
+      minReplicas: 0
+      maxReplicas: 20
+      activeSlotsThreshold: 3
+      cooldownPeriodSeconds: 300
+  egressHosts: []
