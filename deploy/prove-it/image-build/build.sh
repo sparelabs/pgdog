@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds pgdog-vm-daemon as an OCI layout in /build/out/pgdog-vm-daemon and verifies it offline with Dockerfile.checks.
+# Builds pgdog-guest-rootfs as an OCI layout in /build/out/pgdog-guest-rootfs and verifies it offline with Dockerfile.checks.
 # It runs inside a disposable GKE microVM with no credentials.
 set -eu
 echo "INFO: nproc=$(nproc)"
@@ -10,12 +10,12 @@ mkdir -p /build/buildkit
 rm -rf "$OUT"
 mkdir "$OUT"
 
-if [ -f /build/pgdog-src/deploy/prove-it/image-build/Dockerfile.pgdog-vm-daemon ]; then
+if [ -f /build/pgdog-src/deploy/prove-it/image-build/Dockerfile.pgdog-guest-rootfs ]; then
   DOCKER=/build/pgdog-src/deploy/prove-it/image-build
   TOOLS="$DOCKER/pgdog-guest"
 else
   mkdir -p /tmp/docker/pgdog-guest
-  cp -L /scripts/Dockerfile.pgdog-vm-daemon /scripts/Dockerfile.pgdog-vm-daemon.dockerignore /tmp/docker/
+  cp -L /scripts/Dockerfile.pgdog-guest-rootfs /scripts/Dockerfile.pgdog-guest-rootfs.dockerignore /tmp/docker/
   cp -L /scripts/tools.sh /tmp/docker/pgdog-guest/tools.sh
   DOCKER=/tmp/docker
   TOOLS=/tmp/docker/pgdog-guest
@@ -126,10 +126,10 @@ image() {
 }
 
 start_buildkitd env
-image pgdog-vm-daemon \
+image pgdog-guest-rootfs \
   --local context=/build/pgdog-src \
   --local "dockerfile=$DOCKER" \
-  --opt filename=Dockerfile.pgdog-vm-daemon \
+  --opt filename=Dockerfile.pgdog-guest-rootfs \
   --local "tools=$TOOLS" \
   --opt context:tools=local:tools \
   --opt "label:com.sparelabs.pgdog.revision=$PGDOG_COMMIT" \
@@ -158,10 +158,12 @@ df -h /build "$BK_ROOT" 2>/dev/null || true
 
 mkdir -p /tmp/checks
 cp -L /scripts/Dockerfile.checks /scripts/Dockerfile.checks.dockerignore /tmp/checks/
-build check-pgdog-vm-daemon \
+build check-pgdog-guest-rootfs \
   --local context=/build/pgdog-src \
   --local dockerfile=/tmp/checks \
   --opt filename=Dockerfile.checks \
-  --opt target=pgdog-vm-daemon \
-  --oci-layout "pgdog-vm-daemon=$OUT/pgdog-vm-daemon" \
-  --opt "context:pgdog-vm-daemon-image=oci-layout://pgdog-vm-daemon@$(cat "$OUT/pgdog-vm-daemon.digest")"
+  --opt target=pgdog-guest-rootfs \
+  --oci-layout "vm-daemon=/build/base-vm-daemon" \
+  --opt "context:vm-daemon-image=oci-layout://vm-daemon@$BASE_DIGEST" \
+  --oci-layout "pgdog-guest-rootfs=$OUT/pgdog-guest-rootfs" \
+  --opt "context:pgdog-guest-rootfs-image=oci-layout://pgdog-guest-rootfs@$(cat "$OUT/pgdog-guest-rootfs.digest")"

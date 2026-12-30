@@ -11,8 +11,8 @@ configMapGenerator:
       - build.sh
       - Dockerfile.checks
       - Dockerfile.checks.dockerignore
-      - Dockerfile.pgdog-vm-daemon
-      - Dockerfile.pgdog-vm-daemon.dockerignore
+      - Dockerfile.pgdog-guest-rootfs
+      - Dockerfile.pgdog-guest-rootfs.dockerignore
       - fetch.sh
       - push.sh
       - tools.sh=pgdog-guest/tools.sh
