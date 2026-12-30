@@ -74,7 +74,7 @@ spec:
         items: [{key: .dockerconfigjson, path: config.json}]
     - name: registry-push
       secret:
-        secretName: prove-it-images-push
+        secretName: prove-it-target-images-push
         defaultMode: 0400
         optional: true
         items: [{key: .dockerconfigjson, path: config.json}]

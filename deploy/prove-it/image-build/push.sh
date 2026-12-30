@@ -3,10 +3,10 @@
 # It holds the push credential, so it runs nothing that the build made, and never moves an existing tag.
 set -eu
 export PATH=/busybox:/ko-app HOME=/tmp
-REPO=forgejo.prove-it.int.sparelabs.ca/prove-it-images
+REPO=forgejo.prove-it.int.sparelabs.ca/prove-it-target-images
 die() { echo "FAILED: $*" >&2; exit 1; }
 
-[ -s /registry/config.json ] || die "the Secret prove-it-images-push is missing"
+[ -s /registry/config.json ] || die "the Secret prove-it-target-images-push is missing"
 echo "$ATTEMPT" | grep -qxE '[1-9][0-9]?' || die "'$ATTEMPT' is not an attempt"
 BASE_SHORT=$(printf '%s' "$BASE_TAG" | cut -c1-8)
 PGDOG_SHORT=$(printf '%s' "$PGDOG_COMMIT" | cut -c1-8)
