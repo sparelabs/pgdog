@@ -61,7 +61,7 @@ spec:
   volumes:
     - name: build
       persistentVolumeClaim:
-        claimName: pgdog-image-build-hd
+        claimName: pgdog-image-build-rwo
     - name: scripts
       configMap:
         name: pgdog-image-build
@@ -263,7 +263,7 @@ spec:
                       defaultMode: 0555
                   - name: work
                     persistentVolumeClaim:
-                      claimName: pgdog-image-build-hd
+                      claimName: pgdog-image-build-rwo
 
     # The only step with the push credential. It reads what the build made, but runs none of it.
     - name: push
