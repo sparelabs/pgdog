@@ -1,0 +1,46 @@
+---
+artifact_urls: []
+baseline_spec_sha256: sha256:27428460aa7cb7906d43a61337bc4411e79ff052a12731ce7b60efb73c619290
+code_tree_sha: sha256:84450da694b6d4b364055f7b98f0a6a13780f424f5e6e1a6f6cc182c3aa45659
+commit_sha: ae97fbae446a5c1246e81f95cad80816ca12393c
+dsse_attestation:
+  payload: eyJfdHlwZSI6Imh0dHBzOi8vaW4tdG90by5pby9TdGF0ZW1lbnQvdjEiLCJwcmVkaWNhdGUiOnsiYmFzZWxpbmVfc3BlY19zaGEyNTYiOiJzaGEyNTY6Mjc0Mjg0NjBhYTdjYjc5MDZkNDNhNjEzMzdiYzQ0MTFlNzlmZjA1MmExMjczMWNlN2I2MGVmYjczYzYxOTI5MCIsImNvbW1pdF9zaGEiOiJhZTk3ZmJhZTQ0NmE1YzEyNDZlODFmOTVjYWQ4MDgxNmNhMTIzOTNjIiwiZHVyYXRpb25fc2Vjb25kcyI6MjUwLCJleGVjdXRlZF9zcGVjX3NoYTI1NiI6InNoYTI1NjoyNzQyODQ2MGFhN2NiNzkwNmQ0M2E2MTMzN2JjNDQxMWU3OWZmMDUyYTEyNzMxY2U3YjYwZWZiNzNjNjE5MjkwIiwiZXhwZXJpbWVudF9pZCI6IjAxYTJjZTA1LWM1ZjQtNzdjYS1hMzM5LTA5YmMyN2E4M2JmZSIsImV4dGVybmFsX3J1bl9pZCI6ImNsb3VkLWh5cGVydmlzb3I6cHJvdmUtaXQvdm1ydW4tZTc3MzY3NjAxODM2Y2YzMSIsImh5cG90aGVzaXNfaWQiOiIwMWEyY2Q1Yi03NTQwLTcwMWUtOTk1OS1kZWU1YTdkYWE3NzQiLCJoeXBvdGhlc2lzX2tpbmQiOiJ2aW9sYXRpb24iLCJpZCI6IjAxYTJjZTBkLWJiYWYtNzZjOC1iYjdlLWFmYzUyMmQ3YzA1MiIsIm1vZGVsX3BpbiI6bnVsbCwib2JzZXJ2ZWRfYWZmZWN0ZWRfcGF0aHMiOlsicGdkb2cvc3JjL2JhY2tlbmQvcG9vbC9ndWFyZC5ycyIsInBnZG9nL3NyYy9iYWNrZW5kL3Bvb2wvaW5uZXIucnMiLCJwZ2RvZy9zcmMvYmFja2VuZC9wb29sL21vZC5ycyIsInBnZG9nL3NyYy9iYWNrZW5kL3Bvb2wvcG9vbF9pbXBsLnJzIiwicGdkb2cvc3JjL2JhY2tlbmQvcG9vbC93YWl0aW5nLnJzIl0sIm91dGNvbWVfZGlnZXN0Ijoic2hhMjU2OjMwMmIzY2U1MmU4YzczYWU5N2IyNTczOWExZDFkYzVkZjMyZjQxOTQ3NTI3NTg5NWJlMmNmMGE4NWU3NjhkYjUiLCJyZXBsYXlfc2VlZCI6bnVsbCwicnVubmVyIjoiY2xvdWQtaHlwZXJ2aXNvciIsInN1YmplY3QiOnsibW9kZWxfcGluIjpudWxsLCJzdWJqZWN0X2tpbmQiOiJhcnRpZmFjdCJ9LCJ2ZXJkaWN0IjoicmVmdXRlZCJ9LCJwcmVkaWNhdGVUeXBlIjoiaHR0cHM6Ly9wcm92ZS1pdC5pby9hdHRlc3RhdGlvbnMvcnVuL3YyIiwic3ViamVjdCI6W3siZGlnZXN0Ijp7InNoYTI1NiI6IjI3NDI4NDYwYWE3Y2I3OTA2ZDQzYTYxMzM3YmM0NDExZTc5ZmYwNTJhMTI3MzFjZTdiNjBlZmI3M2M2MTkyOTAifSwibmFtZSI6InJ1bjowMWEyY2UwZC1iYmFmLTc2YzgtYmI3ZS1hZmM1MjJkN2MwNTIifV19
+  payload_type: application/vnd.in-toto+json
+  signatures:
+  - keyid: prove-it-controller-ed25519-v1
+    sig: FN2jA1z1EWDjztGCaSaK8l/mrXlm1Q88+kMwiII3+R8fqswObQez+yNzVM+194x/kvT9pNizYTXE2BhdysbZBw==
+duration_seconds: 250
+executed_spec_sha256: sha256:27428460aa7cb7906d43a61337bc4411e79ff052a12731ce7b60efb73c619290
+experiment_id: 01a2ce05-c5f4-77ca-a339-09bc27a83bfe
+external_run_id: cloud-hypervisor:prove-it/vmrun-e77367601836cf31
+fault_schedule_artifact: null
+hypothesis_id: 01a2cd5b-7540-701e-9959-dee5a7daa774
+hypothesis_kind: violation
+id: 01a2ce0d-bbaf-76c8-bb7e-afc522d7c052
+model_pin: null
+observed_affected_paths:
+- pgdog/src/backend/pool/guard.rs
+- pgdog/src/backend/pool/inner.rs
+- pgdog/src/backend/pool/mod.rs
+- pgdog/src/backend/pool/pool_impl.rs
+- pgdog/src/backend/pool/waiting.rs
+outcome:
+  early_aborted_on_violation: false
+  failing_seeds: []
+  infra_error_trials: 0
+  invariant_held_trials: 1
+  invariant_violated_trials: 0
+  mode: invariant
+  requested_trials: 1
+replay_seed: null
+runner: cloud-hypervisor
+runner_minutes_billed: 4.166666666666667
+subject:
+  model_pin: null
+  subject_kind: artifact
+type: run
+verdict: refuted
+---
+
+## Summary
+trial 1: [3 sub-trials] primary test 20/20 consecutive under armed egress guard with empty audit log; occupy/release oracle 1000/1000 conservation and |Taken|==active with zero drift; max=1 dropped waiter 100/100 harness runs observed checked_out=0 idle=1; egress guard blocked simulated external endpoint (2 audit events, run failed as expected); negative control reverted build emitted non-zero LEAK_COUNTER n=2 and failed as expected; structured result result_trial_1.json emitted; PROVE_IT_TRIAL_SEED=124263385789040 [prebuilt code: dropped, pgdog/src/backend/pool/mod.rs changed]
