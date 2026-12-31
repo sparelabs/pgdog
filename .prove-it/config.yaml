@@ -150,6 +150,48 @@ runners:
 signals: null
 agents:
   registry:
+    author-acp:
+      backend: acp
+      provider: middle-tier-author
+      model_family: deepseek
+      model: middle-tier
+      acp_command:
+      - prove-it-acp-harness
+      extensions_policy: session_ephemeral
+      timeout_seconds: 1800
+    critic-native:
+      backend: native_llm
+      provider: middle-tier-critic
+      model_family: deepseek
+      model: middle-tier
+      acp_command: []
+      extensions_policy: null
+      timeout_seconds: null
+    council-a-native:
+      backend: native_llm
+      provider: middle-tier-council-a
+      model_family: deepseek
+      model: middle-tier
+      acp_command: []
+      extensions_policy: null
+      timeout_seconds: null
+    council-b-native:
+      backend: native_llm
+      provider: middle-tier-council-b
+      model_family: deepseek
+      model: middle-tier
+      acp_command: []
+      extensions_policy: null
+      timeout_seconds: null
+    council-c-native:
+      backend: native_llm
+      provider: middle-tier-council-c
+      model_family: deepseek
+      model: middle-tier
+      acp_command: []
+      extensions_policy: null
+      timeout_seconds: null
+    # retired historical aliases for graph validation
     qwen4-author-acp:
       backend: acp
       provider: middle-tier-author
@@ -192,20 +234,20 @@ agents:
       extensions_policy: null
       timeout_seconds: null
   roles:
-    author: qwen4-author-acp
+    author: author-acp
     builder_authors:
-    - qwen4-author-acp
+    - author-acp
     modeller_authors:
-    - qwen4-author-acp
+    - author-acp
     critics:
-    - qwen4-critic-native
-    triage: qwen4-critic-native
-    quarantine_extractor: qwen4-critic-native
+    - critic-native
+    triage: critic-native
+    quarantine_extractor: critic-native
     council:
-    - qwen4-council-a-native
-    - qwen4-council-b-native
-    - qwen4-council-c-native
-    council_chair: qwen4-council-a-native
+    - council-a-native
+    - council-b-native
+    - council-c-native
+    council_chair: council-a-native
     lens_steward: null
   specialist_critics:
   - methodology
