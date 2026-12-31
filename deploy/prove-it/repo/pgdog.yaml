@@ -31,7 +31,7 @@ spec:
     memory: 48Gi
     scratchSize: 30Gi
     cacheStorageSize: 16Gi
-    maxVms: 4
+    maxVms: 0
     vcpusPerVm: 8
     maxVmMemoryMb: 8192
     maxVmDiskMb: 24576
@@ -40,6 +40,6 @@ spec:
     autoscaling:
       minReplicas: 0
       maxReplicas: 20
-      activeSlotsThreshold: 3
+      targetFreeSlots: 2
       cooldownPeriodSeconds: 300
   egressHosts: []
