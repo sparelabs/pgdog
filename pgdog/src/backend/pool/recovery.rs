@@ -23,7 +23,8 @@ impl Recovery {
         // immediately. Draining or recovering one here would send protocol
         // commands to a dirty/terminated WAL stream and keep its sender alive
         // until the recovery timeout.
-        let needed = !server.is_replication_connection()
+        let needed = !server.replication_mode()
+            && !server.streaming()
             && !server.is_force_close()
             && (server.in_transaction()
                 || cleanup.needed()
