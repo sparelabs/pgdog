@@ -238,11 +238,12 @@ spec:
                     # GKE microVM guest kernel. Privileged applies only inside the disposable microVM, never the host.
                     securityContext:
                       privileged: true
-                    # GKE managed kata-clh (runtimeClassName: microvm) boots a 1-vCPU VM unless limits.cpu is set.
+                    # GKE managed kata-clh (runtimeClassName: microvm) boots a 1-vCPU VM unless limits.cpu is set,
+                    # and requires requests.memory == limits.memory so NAP provisions enough RAM for the microVM.
                     resources:
                       requests:
                         cpu: '14'
-                        memory: 24Gi
+                        memory: 28Gi
                       limits:
                         cpu: '14'
                         memory: 28Gi
