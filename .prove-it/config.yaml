@@ -20,7 +20,6 @@ security:
   - clippy.toml
   - AGENTS.md
   - CLAUDE.md
-  - .prove-it/models/**
   - .prove-it/lenses-holdout/**
   audit_elevated_paths:
   - Cargo.toml
