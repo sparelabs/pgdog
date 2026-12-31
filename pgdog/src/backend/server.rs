@@ -1576,6 +1576,14 @@ pub(crate) mod test {
 
             server
         }
+
+        pub(crate) fn set_replication_mode_for_test(&mut self, value: bool) {
+            self.replication_mode = value;
+        }
+
+        pub(crate) fn set_in_transaction_for_test(&mut self, value: bool) {
+            self.in_transaction = value;
+        }
     }
 
     pub(crate) async fn test_server() -> Server {

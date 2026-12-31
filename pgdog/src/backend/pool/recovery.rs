@@ -23,7 +23,8 @@ impl Recovery {
         // immediately. Draining or recovering one here would send protocol
         // commands to a dirty/terminated WAL stream and keep its sender alive
         // until the recovery timeout.
-        let needed = !server.is_replication_connection()
+        let needed = !server.replication_mode()
+            && !server.streaming()
             && !server.is_force_close()
             && (server.in_transaction()
                 || cleanup.needed()
@@ -211,6 +212,8 @@ mod test {
     use pgdog_config::pooling::ConnectionRecovery;
     use uuid::Uuid;
 
+    use super::{Cleanup, Recovery};
+    use crate::backend::Server;
     use crate::backend::pool::{Address, Config, Pool, PoolConfig, Request};
     use crate::backend::server::test::test_server;
     use crate::net::{Bind, Execute, Flush, Parse, Protocol, Query};
@@ -283,6 +286,29 @@ mod test {
 
         assert_eq!(checked_out, 0, "a WAL stream must check in synchronously");
         Ok(())
+    }
+
+    #[tokio::test]
+    async fn test_recovery_gate_skips_replication_connections() {
+        let pool = pool(ConnectionRecovery::Recover);
+
+        let mut replication = Box::new(Server::default());
+        replication.set_replication_mode_for_test(true);
+        replication.set_in_transaction_for_test(true);
+        let recovery = Recovery::new(replication, pool.clone(), Cleanup::default());
+        assert!(
+            !recovery.needed,
+            "replication connections must skip protocol recovery"
+        );
+
+        let mut streaming = Box::new(Server::default());
+        streaming.set_streaming_for_test(true);
+        streaming.set_in_transaction_for_test(true);
+        let recovery = Recovery::new(streaming, pool, Cleanup::default());
+        assert!(
+            !recovery.needed,
+            "CopyBoth WAL streams must skip protocol recovery"
+        );
     }
 
     #[tokio::test]
