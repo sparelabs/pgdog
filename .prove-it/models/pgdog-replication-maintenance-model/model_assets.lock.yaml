@@ -1,20 +1,36 @@
 assets:
+- asset_id: cases-visible-adversarial-copyboth-streaming-gate-dropped-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/cases/visible/adversarial-copyboth-streaming-gate-dropped.json
+  sha256: sha256:001f29c40665185b0d971d4b06cf1fafb7df5712212424aeeda5390a27647610
+  byte_size: 392
 - asset_id: cases-visible-adversarial-new-cmd-bypass-and-idle-walsender-json
   s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/cases/visible/adversarial-new-cmd-bypass-and-idle-walsender.json
   sha256: sha256:c9606ca73b10f73a308333e36306a8b9a577028ac03eccb11981bd06e1b36438
   byte_size: 494
+- asset_id: cases-visible-boundary-copyboth-stream-only-skips-recovery-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/cases/visible/boundary-copyboth-stream-only-skips-recovery.json
+  sha256: sha256:7105e33199a77789f37a57c8cdda469970f1df65c3c43e80a9155e4bbea4bfa8
+  byte_size: 355
+- asset_id: cases-visible-boundary-replication-predicate-all-triggers-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/cases/visible/boundary-replication-predicate-all-triggers.json
+  sha256: sha256:538bc885f2659c74db086c33a099afcfc963f99c6f5ac3cfc46f1e2584975224
+  byte_size: 354
 - asset_id: cases-visible-boundary-walsender-epipe-fatal-relay-json
   s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/cases/visible/boundary-walsender-epipe-fatal-relay.json
   sha256: sha256:0aba0a92980faea463d38b51965535af2afd94a3f6d41c1555989f6bc7b4c862
   byte_size: 326
+- asset_id: cases-visible-nominal-abandoned-copyboth-closes-synchronously-json
+  s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/cases/visible/nominal-abandoned-copyboth-closes-synchronously.json
+  sha256: sha256:d090b389d4c8cb24d244c50a5139f97c33849414629f359faf24e72184e3b616
+  byte_size: 436
 - asset_id: cases-visible-nominal-streaming-feedback-under-maintenance-json
   s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/cases/visible/nominal-streaming-feedback-under-maintenance.json
   sha256: sha256:5d029f2bf6f9ffb118bdb2c7d679ba4d720c869de203403dcd10353def201fa2
   byte_size: 350
 - asset_id: runtime-eval-py
   s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/runtime/eval.py
-  sha256: sha256:3b93c82234c8711d9b9f22d9e512ddd2a1318dcfc80a23a7df31149ca5c5681a
-  byte_size: 9785
+  sha256: sha256:dd28639b6e9c5fca8b51d8cfcd1e2188ca8ec2fccf6d8c974135f2dd94bc95b1
+  byte_size: 17119
 - asset_id: seam-interface-json
   s3_uri: cnpg-workspace/prove-it/models/pgdog/pgdog-replication-maintenance-model/seam/interface.json
   sha256: sha256:68ba81cabd21b762ce07422e092f37f8b242e8acaa6bbde613e14e9f139cdb80
