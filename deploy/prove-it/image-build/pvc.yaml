@@ -6,12 +6,17 @@ metadata:
   name: pgdog-image-build
   annotations:
     argocd.argoproj.io/sync-wave: '10'
+    argocd.argoproj.io/sync-options: Force=true,Replace=true
+    resize.topolvm.io/enabled: 'true'
+    resize.topolvm.io/threshold: '20%'
+    resize.topolvm.io/increase: '25%'
+    resize.topolvm.io/storage_limit: '200Gi'
   labels:
     app.kubernetes.io/name: image-build
     app.kubernetes.io/component: build
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: standard-rwo
+  storageClassName: hyperdisk-balanced
   resources:
     requests:
-      storage: 60Gi
+      storage: 32Gi
