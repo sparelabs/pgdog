@@ -15,8 +15,24 @@ positive_controls:
   description: Returning 58000 Broken pipe instead of buffered FATAL 57P01 must trigger walsender_fatal_masked_by_epipe.
   expected_direction: fail
   max_tolerance: null
+- id: copyboth-streaming-gate-dropped
+  description: Dropping the !server.streaming() exclusion from Recovery::new on an abandoned CopyBoth-only stream must trigger recovery_run_on_abandoned_wal.
+  expected_direction: fail
+  max_tolerance: null
+- id: replication-mode-gate-dropped
+  description: Dropping the !server.replication_mode() exclusion from Recovery::new on an abandoned replication-mode connection must trigger recovery_run_on_abandoned_wal.
+  expected_direction: fail
+  max_tolerance: null
+- id: abandoned-wal-parked-idle
+  description: Parking an abandoned replication connection idle instead of closing it at check-in must trigger idle_walsender_retained and abandoned_wal_not_closed_synchronously.
+  expected_direction: fail
+  max_tolerance: null
 negative_invariances:
 - id: feedback-lsn-chunk-split-invariance
   description: Delivering standby feedback as one 34-byte frame or split 16+18 byte frames preserves clean forwarding verdict.
+  expected_direction: invariant
+  max_tolerance: 0.0
+- id: abandoned-wal-predicate-path-invariance
+  description: Detecting an abandoned WAL stream via replication_mode only or via CopyBoth streaming only preserves synchronous close, zero recovery commands, and the clean verdict.
   expected_direction: invariant
   max_tolerance: 0.0
