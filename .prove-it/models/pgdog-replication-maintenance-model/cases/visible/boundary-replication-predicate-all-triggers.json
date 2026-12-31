@@ -1,0 +1,14 @@
+{
+  "case_id": "boundary-replication-predicate-all-triggers",
+  "inputs": {
+    "configured_min_pool_size": 1,
+    "replication_mode": true,
+    "streaming_copy_both": true,
+    "abandoned_wal_stream": true,
+    "in_transaction": true,
+    "needs_drain": true,
+    "maintenance_on": false,
+    "commands": [],
+    "simulate_walsender_epipe": false
+  }
+}
