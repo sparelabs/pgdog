@@ -3,7 +3,7 @@ apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:
   # A fixed name, because Argo CD would run it again if it went away.
-  name: pgdog-image-build-e35f3d1f-r3
+  name: pgdog-image-build-e35f3d1f-r4
   annotations:
     # Same wave as the WaitForFirstConsumer PVC so the workflow can bind it after the WorkflowTemplate syncs.
     argocd.argoproj.io/sync-wave: '10'
