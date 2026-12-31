@@ -1,0 +1,15 @@
+{
+  "case_id": "adversarial-copyboth-streaming-gate-dropped",
+  "inputs": {
+    "configured_min_pool_size": 2,
+    "replication_mode": false,
+    "streaming_copy_both": true,
+    "abandoned_wal_stream": true,
+    "in_transaction": true,
+    "needs_drain": true,
+    "bug_drop_streaming_gate": true,
+    "maintenance_on": false,
+    "commands": [],
+    "simulate_walsender_epipe": false
+  }
+}

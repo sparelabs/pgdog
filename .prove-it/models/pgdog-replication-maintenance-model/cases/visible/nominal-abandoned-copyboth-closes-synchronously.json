@@ -1,0 +1,19 @@
+{
+  "case_id": "nominal-abandoned-copyboth-closes-synchronously",
+  "inputs": {
+    "configured_min_pool_size": 3,
+    "replication_mode": true,
+    "streaming_copy_both": true,
+    "abandoned_wal_stream": true,
+    "in_transaction": true,
+    "needs_drain": true,
+    "maintenance_on": true,
+    "commands": [
+      {
+        "type": "copy_data_feedback",
+        "bytes": 34
+      }
+    ],
+    "simulate_walsender_epipe": false
+  }
+}

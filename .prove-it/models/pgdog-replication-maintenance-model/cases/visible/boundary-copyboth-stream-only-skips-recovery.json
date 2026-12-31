@@ -1,0 +1,14 @@
+{
+  "case_id": "boundary-copyboth-stream-only-skips-recovery",
+  "inputs": {
+    "configured_min_pool_size": 2,
+    "replication_mode": false,
+    "streaming_copy_both": true,
+    "abandoned_wal_stream": true,
+    "in_transaction": true,
+    "needs_drain": true,
+    "maintenance_on": true,
+    "commands": [],
+    "simulate_walsender_epipe": false
+  }
+}
