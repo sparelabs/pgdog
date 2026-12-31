@@ -33,6 +33,14 @@ assumptions:
   requirement_ids:
   - pgdog-terminated-walsender-fatal-survives-write
   - pgdog-zero-split-brain-and-safe-drain
+- id: prm-a4
+  statement: An abandoned CopyBoth/replication WAL stream checks in synchronously, closes its backend connection immediately, sends zero protocol recovery commands, and is never parked idle regardless of recovery configuration or configured minimum pool size.
+  falsification_criterion: Any abandoned WAL stream connection spawns protocol recovery, remains checked out after synchronous check-in, sends a recovery command to the server, or is retained as an idle walsender; this must hold whether replication is detected via replication_mode or via the CopyBoth streaming flag.
+  anchor_ids:
+  - 01a2a200-0000-7202-bd3a-00d06208100a
+  requirement_ids:
+  - pgdog-abandoned-wal-stream-skips-recovery
+  - pgdog-replication-pool-no-idle-walsender
 entrypoint:
 - python3
 - runtime/eval.py
