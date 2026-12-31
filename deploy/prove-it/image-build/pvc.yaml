@@ -3,7 +3,7 @@
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: pgdog-image-build-rwo
+  name: pgdog-image-build-ha
   annotations:
     argocd.argoproj.io/sync-wave: '10'
     resize.topolvm.io/enabled: 'true'
@@ -15,7 +15,7 @@ metadata:
     app.kubernetes.io/component: build
 spec:
   accessModes: [ReadWriteOnce]
-  storageClassName: standard-rwo
+  storageClassName: hyperdisk-balanced-ha
   resources:
     requests:
       storage: 32Gi
