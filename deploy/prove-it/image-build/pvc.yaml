@@ -7,8 +7,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: '10'
     resize.topolvm.io/enabled: 'true'
-    resize.topolvm.io/threshold: '20%'
-    resize.topolvm.io/increase: '25%'
+    resize.topolvm.io/threshold: '30%'
+    resize.topolvm.io/increase: '50%'
     resize.topolvm.io/storage_limit: '200Gi'
   labels:
     app.kubernetes.io/name: image-build
