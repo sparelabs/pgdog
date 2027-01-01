@@ -462,15 +462,26 @@ impl LoadBalancer {
     /// In automatic mode, the caller waits for an election. Static
     /// replica-only configurations fail immediately with [`Error::NoPrimary`].
     pub(super) async fn get_primary(&self, request: &LbRequest<'_>) -> Result<Guard, Error> {
-        if let Some(pool) = self.primary() {
-            return pool.get(request).await;
+        if let Some(target) = self.primary_target() {
+            if let Some(err) = target.ban.error() {
+                return Err(err);
+            }
+            return target.pool.get(request).await;
         }
 
         if !self.role_detection_enabled() {
             return Err(Error::NoPrimary);
         }
 
-        self.wait_primary().await?.get(request).await
+        let pool = self.wait_primary().await?;
+        if let Some(target) = self.primary_target()
+            && target.pool.id() == pool.id()
+            && let Some(err) = target.ban.error()
+        {
+            return Err(err);
+        }
+
+        pool.get(request).await
     }
 
     fn select_by_label(
