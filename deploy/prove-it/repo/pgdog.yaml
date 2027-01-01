@@ -26,7 +26,7 @@ spec:
     claudeEscalation: true
     allowedWorkflowTemplates: []
   vmDaemon:
-    guestRootfsImage: forgejo.prove-it.int.sparelabs.ca/prove-it-target-images/pgdog-guest-rootfs:e35f3d1f-67f46277-3@sha256:d47da38258d3f2f02d8d8c7bfe8a1943012b197fce9295f97be2d03f615d08cc
+    guestRootfsImage: forgejo.prove-it.int.sparelabs.ca/prove-it-target-images/pgdog-guest-rootfs:e35f3d1f-de0f6120@sha256:5225f60a0cfdb8b67f44ab1028e4f744324b5eb8d185e45412db4cddf29aefaa
     cpuRequest: 14
     memory: 48Gi
     scratchSize: 30Gi
