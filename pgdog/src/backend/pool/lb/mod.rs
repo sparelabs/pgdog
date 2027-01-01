@@ -461,16 +461,31 @@ impl LoadBalancer {
     ///
     /// In automatic mode, the caller waits for an election. Static
     /// replica-only configurations fail immediately with [`Error::NoPrimary`].
+    ///
+    /// Automatic/healthcheck bans only remove the primary from read
+    /// load-balancing and are ignored here so write traffic can still reach
+    /// the primary; explicit operator bans ([`Error::ManualBan`]) are enforced.
     pub(super) async fn get_primary(&self, request: &LbRequest<'_>) -> Result<Guard, Error> {
-        if let Some(pool) = self.primary() {
-            return pool.get(request).await;
+        if let Some(target) = self.primary_target() {
+            if target.ban.error() == Some(Error::ManualBan) {
+                return Err(Error::ManualBan);
+            }
+            return target.pool.get(request).await;
         }
 
         if !self.role_detection_enabled() {
             return Err(Error::NoPrimary);
         }
 
-        self.wait_primary().await?.get(request).await
+        let pool = self.wait_primary().await?;
+        if let Some(target) = self.primary_target()
+            && target.pool.id() == pool.id()
+            && target.ban.error() == Some(Error::ManualBan)
+        {
+            return Err(Error::ManualBan);
+        }
+
+        pool.get(request).await
     }
 
     fn select_by_label(

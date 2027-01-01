@@ -300,6 +300,53 @@ async fn test_primary_pool_banning() {
 }
 
 #[tokio::test]
+async fn test_get_primary_rejects_banned_primary() {
+    let primary = Pool::new(&create_test_pool_config("127.0.0.1", 5432));
+    let lb = test_lb().primary(primary).configs(&[]).build();
+    let target = lb.primary_target().expect("primary target");
+    target.ban.ban(Error::ManualBan, Duration::MAX);
+
+    let result = lb.get_primary(&LbRequest::default()).await;
+    assert!(matches!(result, Err(Error::ManualBan)), "{result:?}");
+
+    lb.shutdown();
+}
+
+#[tokio::test]
+async fn test_get_primary_rejects_banned_elected_primary() {
+    let config = create_auto_test_pool_config("127.0.0.1", 5432);
+    let lb = test_lb().configs(&[config]).build();
+    set_lsn_stats(&lb.targets[0], false, 100);
+    assert!(lb.redetect_roles());
+    lb.targets[0].ban.ban(Error::ManualBan, Duration::MAX);
+
+    let result = lb.get_primary(&LbRequest::default()).await;
+    assert!(matches!(result, Err(Error::ManualBan)), "{result:?}");
+
+    lb.shutdown();
+}
+
+#[tokio::test]
+async fn test_get_primary_ignores_non_manual_ban() {
+    let mut config = create_test_pool_config("127.0.0.1", 5432);
+    config.config.checkout_timeout = Duration::from_millis(10);
+    let primary = Pool::new(&config);
+    let lb = test_lb().primary(primary).configs(&[]).build();
+    let target = lb.primary_target().expect("primary target");
+    target
+        .ban
+        .ban(Error::PoolUnhealthy, Duration::from_secs(60));
+
+    let result = lb.get_primary(&LbRequest::default()).await;
+    assert!(
+        !matches!(result, Err(Error::PoolUnhealthy)),
+        "automatic ban should not block primary checkout: {result:?}"
+    );
+
+    lb.shutdown();
+}
+
+#[tokio::test]
 async fn test_ban_timeout_not_expired() {
     let replicas = setup_test_replicas();
 
