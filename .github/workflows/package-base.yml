@@ -27,14 +27,6 @@ jobs:
             dockerfile: docker/Dockerfile.base-builder
             platform: linux/arm64
             runner: blacksmith-4vcpu-ubuntu-2404-arm
-          - suffix: base-runtime
-            dockerfile: docker/Dockerfile.base-runtime
-            platform: linux/amd64
-            runner: blacksmith-4vcpu-ubuntu-2404
-          - suffix: base-runtime
-            dockerfile: docker/Dockerfile.base-runtime
-            platform: linux/arm64
-            runner: blacksmith-4vcpu-ubuntu-2404-arm
     permissions:
       contents: read
       packages: write
@@ -90,7 +82,6 @@ jobs:
       matrix:
         suffix:
           - base-builder
-          - base-runtime
     permissions:
       contents: read
       packages: write

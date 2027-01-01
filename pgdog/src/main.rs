@@ -346,19 +346,31 @@ fn bootstrap_logger(config_path: &Path) {
 #[global_allocator]
 static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
 
+#[cfg(all(not(test), not(target_env = "msvc"), not(feature = "heap-prof")))]
+#[unsafe(export_name = "_rjem_malloc_conf")]
+pub static MALLOC_CONF: &[u8] = b"dirty_decay_ms:5000,muzzy_decay_ms:0\0";
+
+#[cfg(all(not(test), not(target_env = "msvc"), feature = "heap-prof"))]
+#[unsafe(export_name = "_rjem_malloc_conf")]
+pub static MALLOC_CONF: &[u8] =
+    b"dirty_decay_ms:5000,muzzy_decay_ms:0,prof:true,prof_active:false,lg_prof_sample:19\0";
+
 #[cfg(all(test, not(feature = "bench")))]
 #[global_allocator]
 static GLOBAL: &stats_alloc::StatsAlloc<System> = &stats_alloc::INSTRUMENTED_SYSTEM;
 
 /// Enable jemalloc's background purge threads so freed memory is returned to
 /// the OS after allocation bursts.
-#[cfg(all(not(test), not(target_env = "msvc")))]
+///
+/// Disabled on musl where jemalloc's `background_threads_runtime_support` is
+/// unsupported; memory decay is instead governed via `_rjem_malloc_conf`.
+#[cfg(all(not(test), not(target_env = "msvc"), not(target_env = "musl")))]
 fn enable_jemalloc_background_thread() {
     let _ = tikv_jemalloc_ctl::background_thread::write(true);
 }
 
-/// No-op fallback where jemalloc is not the active allocator.
-#[cfg(any(test, target_env = "msvc"))]
+/// No-op fallback where jemalloc or its background threads are not active.
+#[cfg(any(test, target_env = "msvc", target_env = "musl"))]
 fn enable_jemalloc_background_thread() {}
 
 /// Filter that dynamically installs or removes an inner
