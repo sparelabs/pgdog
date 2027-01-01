@@ -1,9 +1,9 @@
-# Builds data-only pgdog-guest-rootfs on top of prove-it vm-daemon e35f3d1f (r29) with sparelabs/pgdog 67f46277.
+# Builds data-only pgdog-guest-rootfs on top of prove-it vm-daemon e35f3d1f (r29) with sparelabs/pgdog de0f6120.
 apiVersion: argoproj.io/v1alpha1
 kind: Workflow
 metadata:
   # A fixed name, because Argo CD would run it again if it went away.
-  name: pgdog-image-build-e35f3d1f-r4
+  name: pgdog-image-build-e35f3d1f-r5
   annotations:
     # Same wave as the WaitForFirstConsumer PVC so the workflow can bind it after the WorkflowTemplate syncs.
     argocd.argoproj.io/sync-wave: '10'
@@ -14,5 +14,5 @@ spec:
     parameters:
       - {name: base_tag, value: e35f3d1f}
       - {name: base_digest, value: 'sha256:55b18d26620797d3cd80282b9054b441e7efdb8ad08b5b7e26e8c5c1c0d9afeb'}
-      - {name: pgdog_commit, value: 67f462774d35eb6f771add85bd39bf52816c63f5}
-      - {name: attempt, value: '3'}
+      - {name: pgdog_commit, value: de0f61208670d319c180792b3d9b5e43a9ddd8ba}
+      - {name: attempt, value: '1'}
