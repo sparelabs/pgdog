@@ -21,7 +21,6 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
   BUILDER_BASE: ghcr.io/${{ github.repository }}-base-builder:latest
-  RUNTIME_BASE: ghcr.io/${{ github.repository }}-base-runtime:latest
 jobs:
   build:
     runs-on: ${{ matrix.runner }}
@@ -84,7 +83,6 @@ jobs:
           platforms: ${{ matrix.platform }}
           build-args: |
             BUILDER_BASE=${{ env.BUILDER_BASE }}
-            RUNTIME_BASE=${{ env.RUNTIME_BASE }}
           outputs: type=image,push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest

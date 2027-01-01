@@ -13,6 +13,7 @@ publish = false
 [features]
 fips = ["tokio-rustls/fips"]
 bench = []
+heap-prof = ["tikv-jemallocator/profiling_libunwind"]
 
 [dependencies]
 foldhash = "0.2"
@@ -91,8 +92,8 @@ pg_internals = {  git = "https://github.com/pgdogdev/pg-internals", rev = "ce5c2
 libc = "0.2"
 
 [target.'cfg(not(target_env = "msvc"))'.dependencies]
-tikv-jemallocator = { version = "0.7", features = ["unprefixed_malloc_on_supported_platforms"] }
-tikv-jemalloc-ctl = "0.7"
+tikv-jemallocator = { version = "0.8", default-features = false, features = ["stats"] }
+tikv-jemalloc-ctl = { version = "0.8", features = ["stats"] }
 
 
 [build-dependencies]
