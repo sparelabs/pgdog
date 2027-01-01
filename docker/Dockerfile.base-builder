@@ -1,38 +1,44 @@
-# Keep the same release as Dockerfile.base-runtime so glibc matches at runtime.
-ARG BASE_IMAGE=ubuntu:26.04
+ARG BASE_IMAGE=alpine:3.21
 FROM ${BASE_IMAGE}
+ARG TARGETARCH
 
-# One RUN step, so the apt lists are removed in the same layer.
-RUN apt update && \
-    # apt upgrade picks up security fixes released after the Ubuntu image was built.
-    apt upgrade -y && \
-    apt install -y --no-install-recommends \
-        # Rust build toolchain.
-        build-essential \
+# Musl-native build toolchain, pg-internals PostgreSQL build deps, and static libunwind for optional heap-prof.
+RUN apk add --no-cache \
+        build-base \
         cmake \
         clang \
-        curl \
-        ca-certificates \
-        pkg-config \
-        libssl-dev \
-        git \
-        mold \
-        # pg-internals runs PostgreSQL configure and generates bindings/catalogs.
-        libclang-dev \
-        libicu-dev \
-        libreadline-dev \
-        zlib1g-dev \
+        clang-dev \
+        llvm-dev \
+        icu-dev \
+        readline-dev \
+        zlib-dev \
         bison \
         flex \
-        perl && \
-    # Remove the apt lists to make the image smaller.
-    rm -rf /var/lib/apt/lists/*
+        perl \
+        git \
+        curl \
+        ca-certificates \
+        binutils \
+        linux-headers \
+        pkgconfig \
+        libunwind-dev \
+        libunwind-static \
+        xz-dev \
+        xz-static
 
-# Install Rust matching the repository toolchain.
+# Install Rust matching the repository toolchain and the musl target for TARGETARCH.
 COPY rust-toolchain.toml /tmp/rust-toolchain.toml
-RUN curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal --default-toolchain none && \
-    cd /tmp && \
-    . "$HOME/.cargo/env" && \
-    rustup toolchain install && \
-    rustup default "$(rustup show active-toolchain | cut -d' ' -f1)" && \
+RUN set -eu; \
+    case "${TARGETARCH:-$(uname -m)}" in \
+        amd64|x86_64)  RUST_TARGET="x86_64-unknown-linux-musl" ;; \
+        arm64|aarch64) RUST_TARGET="aarch64-unknown-linux-musl" ;; \
+        *) echo "Unsupported TARGETARCH: ${TARGETARCH:-$(uname -m)}" >&2; exit 1 ;; \
+    esac; \
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --profile minimal --default-toolchain none; \
+    cd /tmp; \
+    . "$HOME/.cargo/env"; \
+    rustup toolchain install; \
+    rustup default "$(rustup show active-toolchain | cut -d' ' -f1)"; \
+    rustup target add "${RUST_TARGET}"; \
     rm /tmp/rust-toolchain.toml
