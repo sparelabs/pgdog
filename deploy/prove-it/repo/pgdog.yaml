@@ -7,7 +7,7 @@ metadata:
     prove.it/managed-by: operator
 spec:
   paused: false
-  evidenceStorage: dual_write
+  evidenceStorage: iceberg
   litellmDailyBudgetUsd: 50
   repository:
     forge: forgejo
